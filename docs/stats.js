@@ -562,7 +562,16 @@
   const ROUTE_IDS = Object.keys(ROUTE_NAMES);
   const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   const days1 = (x) => (Math.round(x * 10) / 10).toString();
-  const hoursText = (h) => (h === null ? 'n/a' : h < 36 ? `${Math.round(h)} hours` : `${days1(h / 24)} days`);
+  // A length of time in words that mean something: hours up to two days, then days and hours.
+  function hoursText(h) {
+    if (h === null || h === undefined) return 'n/a';
+    if (h < 1) return 'under an hour';
+    const total = Math.round(h);
+    if (total < 48) return `${total} ${total === 1 ? 'hour' : 'hours'}`;
+    const d = Math.floor(total / 24);
+    const r = total - d * 24;
+    return r ? `${d} days ${r} ${r === 1 ? 'hour' : 'hours'}` : `${d} days`;
+  }
   const routesFor = (stats, dir) => (dir === 'both' ? ROUTE_IDS : [dir]).map((id) => stats.routes[id]);
 
   // One weekday's figures, pooled over the chosen direction(s).
@@ -614,7 +623,7 @@
       brief: closed.filter((w) => w.openH <= 2).length,
       closed: closed.length,
       before: { n: before.length, higher: before.filter((x) => x > 0).length, lower: before.filter((x) => x < 0).length, same: before.filter((x) => x === 0).length },
-      first: { n: first.length, higher: first.filter((x) => x > 0).length, median: median(first) },
+      first: { n: first.length, higher: first.filter((x) => x > 0).length, lower: first.filter((x) => x < 0).length, same: first.filter((x) => x === 0).length, median: median(first) },
     };
   }
 
@@ -668,7 +677,7 @@
         [
           `Each comeback lasts a median of <strong>${hoursText(s.openH)}</strong>, and ${pct(s.brief, s.closed)} last 2 hours or less (probably single seats). ${s.multi ? `${s.multi} dates had several windows, usually ${days1(s.perDateMedian)}, up to ${s.perDateMax}.` : ''}`,
           s.before.n >= THIN
-            ? `Price: back at the <strong>same price</strong> as before it went ${pct(s.before.same, s.before.n)} of the time, ${pct(s.before.higher, s.before.n)} dearer, ${pct(s.before.lower, s.before.n)} cheaper. Against the very first price it is <strong>dearer ${pct(s.first.higher, s.first.n)}</strong> of the time (median ${signed(s.first.median)}).`
+            ? `Price: back at the <strong>same price</strong> as before it went ${pct(s.before.same, s.before.n)} of the time, <strong>cheaper ${pct(s.before.lower, s.before.n)}</strong>, dearer ${pct(s.before.higher, s.before.n)}. Against the very first price it is dearer ${pct(s.first.higher, s.first.n)} of the time (median ${signed(s.first.median)}) and cheaper only ${pct(s.first.lower, s.first.n)}.`
             : '',
         ].filter(Boolean),
       );
@@ -729,7 +738,11 @@
     const second = s.windows
       ? ` Once gone, tickets came back <strong>${days1(s.perDateAvg)} times</strong> per date on average, typically after <strong>${hoursText(s.gapH)}</strong> and for <strong>${hoursText(s.openH)}</strong> each time (average ${hoursText(s.openMeanH)}). <span class="stat-n">${plural(s.windows, 'comeback', 'comebacks')} on ${plural(s.everWent, 'sold-out date', 'sold-out dates')}.</span>`
       : ` Once gone, tickets did not come back on any of the ${s.everWent} sold-out dates.`;
-    return `${first}<br>${second.trim()}`;
+    const b = s.before;
+    const cheaper = b.n
+      ? ` <strong>Cheaper when back?</strong> ${b.lower ? `Sometimes: cheaper than just before it went on ${b.lower} of ${b.n} comebacks` : `No: never cheaper than just before it went (${b.n} comebacks)`} (same price on ${b.same}, dearer on ${b.higher}). Against the original price it was cheaper on ${s.first.lower} of ${s.first.n}${s.first.higher ? `, dearer on ${s.first.higher}` : ''}.`
+      : '';
+    return `${first}<br>${second.trim()}${cheaper ? `<br>${cheaper.trim()}` : ''}`;
   }
   function weekdayShell(stats) {
     const dirs = [['both', 'Both directions'], ['london-paris', ROUTE_NAMES['london-paris']], ['paris-london', ROUTE_NAMES['paris-london']]];

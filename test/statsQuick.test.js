@@ -66,6 +66,8 @@ assert.strictEqual(mon.perDateAvg, 0.5);
 assert.strictEqual(Math.round(mon.gapH), 6);
 assert.ok(out.includes('Once gone, tickets came back'));
 assert.ok(out.includes('typically after 6 hours'));
+assert.ok(out.includes('Cheaper when back? No: never cheaper than just before it went (2 comebacks)'));
+assert.ok(out.includes('Against the original price it was cheaper on 0 of 2, dearer on 2'));
 assert.ok(S.html(stats).includes('wk-back')); // comeback windows are drawn
 assert.ok(out.includes('· back ~'));
 
