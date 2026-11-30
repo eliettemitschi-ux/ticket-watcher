@@ -67,6 +67,17 @@ assert.strictEqual(Math.round(mon.gapH), 6);
 assert.ok(out.includes('Once gone, tickets came back'));
 assert.ok(out.includes('typically after 6 hours'));
 assert.ok(out.includes('Price: on average never cheaper than first release (median +£20)'));
+
+// The worked example: appears 10 days before, gone, back, gone for good, in weekday words.
+const story = S.typicalStory(stats, 'both', 3).replace(/<[^>]+>/g, ''); // Thursday trips
+assert.ok(story.startsWith('A typical Thursday trip: tickets appear'), story);
+assert.ok(story.includes('(10 days before)'), story);
+assert.ok(story.includes('are gone by'), story);
+assert.ok(story.includes('come back'), story);
+assert.ok(story.includes('then gone for good by'), story);
+// No comebacks, no "come back".
+const noBack = S.typicalStory(S.analyse(history(false), NOW), 'both', 3).replace(/<[^>]+>/g, '');
+assert.ok(noBack.endsWith('and they do not come back.'), noBack);
 assert.ok(S.html(stats).includes('wk-back')); // comeback windows are drawn
 assert.ok(out.includes('· back ~'));
 

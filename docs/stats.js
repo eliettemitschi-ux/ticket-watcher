@@ -728,6 +728,57 @@
     }).join('');
   }
 
+  // A worked example for one travel weekday, in plain days and times of day:
+  // "tickets appear Monday just after midnight, are gone by Monday morning, come back ...".
+  const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function partOfDay(h) {
+    if (h < 1.5) return 'just after midnight';
+    if (h < 5) return 'in the early hours';
+    if (h < 12) return 'in the morning';
+    if (h < 17) return 'in the afternoon';
+    if (h < 21) return 'in the evening';
+    return 'late in the evening';
+  }
+  const whenText = (t) => {
+    const d = new Date(t);
+    return `${DAY_NAMES[d.getUTCDay()]} ${partOfDay(d.getUTCHours() + d.getUTCMinutes() / 60)}`;
+  };
+
+  function typicalStory(stats, dir, i) {
+    const raws = routesFor(stats, dir).map((r) => r.weekdayRaw[i]);
+    const appear = raws.flatMap((w) => w.appear);
+    const firstGone = raws.flatMap((w) => w.hrs).filter((x) => x.h !== null).map((x) => x.h);
+    if (appear.length < 3 || firstGone.length < 3) return '';
+    const lead = Math.round(median(appear));
+    const hour = mode(routesFor(stats, dir).filter((r) => r.appear.hour.n).map((r) => r.appear.hour.mode));
+    const HOUR = 3600000;
+    const travel = Date.UTC(2026, 0, 5 + i); // any date that falls on this weekday (5 Jan 2026 is a Monday)
+    const b = (t) => `<strong>${whenText(t)}</strong>`;
+    let t = travel - lead * 24 * HOUR + ((hour === null ? 0 : hour) + 0.5) * HOUR;
+    const steps = [`tickets appear ${b(t)} (${lead} days before)`];
+    t += median(firstGone) * HOUR;
+    steps.push({ gone: t });
+    const s = secondFigures(stats, dir, i);
+    const times = s.windows && s.everWent >= 3 && s.gapH !== null && s.openH !== null ? Math.min(3, Math.max(1, Math.round(s.perDateAvg))) : 0;
+    for (let k = 0; k < times; k++) {
+      const back = t + s.gapH * HOUR;
+      if (back >= travel) break; // the story ends at the trip
+      const end = back + s.openH * HOUR;
+      const brief = s.openH <= 3 ? 'briefly come back' : 'come back';
+      if (end >= travel) { steps.push(`${brief} ${b(back)} and stay on sale until the trip`); t = null; break; }
+      steps.push(`${brief} ${b(back)}${s.openH <= 3 ? '' : ` for about ${hoursText(s.openH)}`}`);
+      steps.push({ gone: end });
+      t = end;
+    }
+    const lastGone = steps.map((x, idx) => (typeof x === 'object' ? idx : -1)).filter((idx) => idx >= 0).pop();
+    const text = steps.map((x, idx) => {
+      if (typeof x === 'string') return x;
+      if (idx === 1) return `are gone by ${b(x.gone)}`;
+      return idx === lastGone && t !== null ? `then gone for good by ${b(x.gone)}` : `gone again by ${b(x.gone)}`;
+    });
+    const ending = !times || steps.length === 2 ? ', and they do not come back' : '';
+    return `A typical <strong>${WEEKDAYS[i]}</strong> trip: ${text.join(', ')}${ending}.`;
+  }
   function weekdaySentence(stats) {
     const f = weekdayFigures(stats, wkDir, wkSel);
     const name = WEEKDAYS[wkSel];
@@ -741,7 +792,8 @@
     const cheaper = s.first.n
       ? ` <strong>Price:</strong> ${s.first.median > 0 ? `on average never cheaper than first release (median ${signed(s.first.median)})` : `back at or below first release on average (median ${signed(s.first.median)})`}.`
       : '';
-    return `${first}<br>${second.trim()}${cheaper ? `<br>${cheaper.trim()}` : ''}`;
+    const story = typicalStory(stats, wkDir, wkSel);
+    return `${first}<br>${second.trim()}${cheaper ? `<br>${cheaper.trim()}` : ''}${story ? `<br>${story}` : ''}`;
   }
   function weekdayShell(stats) {
     const dirs = [['both', 'Both directions'], ['london-paris', ROUTE_NAMES['london-paris']], ['paris-london', ROUTE_NAMES['paris-london']]];
@@ -799,7 +851,7 @@
     return out.join('');
   }
 
-  const api = { analyse, html, bindWeekday, weekdayFigures, secondFigures, estimate, estimateHtml, compare, confidenceFor, median, mode, ROUTE_NAMES, THIN, MIN_FOR_ESTIMATE };
+  const api = { analyse, html, bindWeekday, weekdayFigures, secondFigures, typicalStory, estimate, estimateHtml, compare, confidenceFor, median, mode, ROUTE_NAMES, THIN, MIN_FOR_ESTIMATE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SnapStats = api;
 })(typeof window !== 'undefined' ? window : globalThis);
