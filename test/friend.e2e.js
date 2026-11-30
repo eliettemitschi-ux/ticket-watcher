@@ -15,6 +15,29 @@ const { chromium, webkit, devices } = require('playwright');
 // BROWSER=webkit runs the same checks in Safari's engine with an iPhone profile.
 const SAFARI = process.env.BROWSER === 'webkit';
 
+const { buildPublicStats } = require('../scripts/publish-snap-stats.js');
+
+// A small made-up Snap price log: 10 travel days per direction, tickets appear 10 days
+// before, go 4 days before, and come back once for a few hours.
+function statsHistory() {
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 16) + 'Z';
+  const DAY = 86400000;
+  const events = [];
+  for (let d = 0; d < 10; d++) {
+    const travel = Date.parse('2026-11-05T00:00:00Z') + d * DAY;
+    const date = new Date(travel).toISOString().slice(0, 10);
+    for (const route of ['london-paris', 'paris-london']) {
+      events.push([iso(travel - 14 * DAY), route, date, null, 'i']);
+      events.push([iso(travel - 10 * DAY + 3600000), route, date, 40, 'n']);
+      events.push([iso(travel - 4 * DAY), route, date, null, 'g']);
+      events.push([iso(travel - 4 * DAY + 6 * 3600000), route, date, 45, 'n']);
+      events.push([iso(travel - 3 * DAY), route, date, null, 'g']);
+    }
+  }
+  events.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return { since: '2026-10-22T00:00Z', checkedAt: '2026-11-20T10:07:00.000Z', events };
+}
+
 const ROOT = path.resolve(__dirname, '..', 'docs');
 const PORT = 4189;
 const BASE = `http://localhost:${PORT}/friend.html`;
@@ -89,6 +112,14 @@ function fakeWorker() {
   const worker = fakeWorker();
   const context = await browser.newContext(SAFARI ? devices['iPhone 13'] : { viewport: { width: 390, height: 844 } });
   await context.route(`${API}**`, worker.handler);
+  // The "When to book" summary file (docs/snap-stats.json), built from a small made-up price log.
+  let statsRequests = 0;
+  await context.route('**/snap-stats.json', (route) => {
+    statsRequests += 1;
+    // E2E_STATS=<file> shows a real snap-stats.json instead (for looking at it by eye).
+    const body = process.env.E2E_STATS ? fs.readFileSync(process.env.E2E_STATS, 'utf8') : JSON.stringify(buildPublicStats(statsHistory()));
+    route.fulfill({ status: 200, contentType: 'application/json', body });
+  });
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
@@ -109,6 +140,7 @@ function fakeWorker() {
   check('no link: the guide is hidden', await page.locator('#guide').isHidden(), true);
   check('no link: the passport and personal-link notes are hidden too', [await page.locator('#passport-note').isHidden(), await page.locator('#personal-note').isHidden()], [true, true]);
   check('no link: the page source never contains the channel name', (await page.content()).includes('trains-pierre'), false);
+  check('no link: the booking summary is not loaded or shown', [statsRequests, await page.locator('#snap-stats').isHidden()], [0, true]);
 
   // 2. A garbled key in the link is ignored.
   await page.goto(BASE + '#key=short', { waitUntil: 'networkidle' });
@@ -125,6 +157,18 @@ function fakeWorker() {
   check('title: the page is named after him', [await page.locator('h1').textContent(), await page.title()], ['Pierre Express', 'Pierre Express']);
   check('passport: the reminder is on his page', (await page.locator('#passport-note').textContent()).startsWith('Passport: required.'), true);
   check('notes: no personal-link note on his page', await page.locator('#personal-note').isHidden(), true);
+
+  // 3b. The "When to book" summary under the Watching list.
+  await until(async () => await page.locator('#snap-stats').isVisible());
+  check('when to book: the section is shown with its heading', await page.locator('#snap-stats h2').first().textContent(), 'When to book');
+  check('when to book: the four answers are there', await page.locator('#snap-stats-body .event-name').allTextContents().then((t) => t.slice(0, 4)), ['1. When to book', '2. Wait or buy?', '3. Will tickets appear?', '4. Second chances']);
+  check('when to book: the weekday chart has seven rows', await page.locator('#wk-rows .wk-row').count(), 7);
+  await page.click('#wk-rows .wk-row[data-wk="3"]');
+  check('when to book: tapping a day shows that day\'s odds', (await page.locator('#wk-sentence').textContent()).startsWith('If you see a Thursday ticket'), true);
+  await page.click('#wk-dirs .wk-dir[data-dir="paris-london"]');
+  check('when to book: the direction buttons switch the chart', await page.locator('#wk-dirs .wk-sel').textContent(), 'Paris → London');
+  // E2E_SHOTS=<folder> saves a picture of the section, for looking at it by eye.
+  if (process.env.E2E_SHOTS) await page.locator('#snap-stats').screenshot({ path: path.join(process.env.E2E_SHOTS, 'when-to-book.png') });
   check('cap: the form says how many dates he can watch', await page.locator('#cap-note').textContent(), 'You can watch up to 12 dates at once (0 used).');
   check('guide: the steps show his own channel name', await page.locator('.topic-name').textContent(), 'BARBICAN-1999-trains-pierre');
   check('guide: setup steps, alert examples and FAQ are on the page', [await page.locator('#guide .ntfy-steps li').count(), await page.locator('#guide .alert-example').count(), await page.locator('#guide h3').count()], [4, 2, 4]);

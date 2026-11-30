@@ -834,6 +834,16 @@
     });
   }
 
+  // The part shared with friends: the quick answers and the weekday chart, from summary
+  // numbers only (see scripts/publish-snap-stats.js). Wire the chart with bindWeekday().
+  function publicHtml(stats) {
+    return [
+      `<p class="hint">From our own hourly price log: ${plural(stats.events, 'change', 'changes')} over ${stats.daysCollected} days. A few weeks is a small sample, so treat it as a guide.</p>`,
+      quickHtml(stats),
+      weekdayShell(stats),
+    ].join('');
+  }
+
   function html(stats) {
     const out = [];
     const notes = [];
@@ -851,7 +861,7 @@
     return out.join('');
   }
 
-  const api = { analyse, html, bindWeekday, weekdayFigures, secondFigures, typicalStory, estimate, estimateHtml, compare, confidenceFor, median, mode, ROUTE_NAMES, THIN, MIN_FOR_ESTIMATE };
+  const api = { analyse, html, publicHtml, bindWeekday, weekdayFigures, secondFigures, typicalStory, estimate, estimateHtml, compare, confidenceFor, median, mode, ROUTE_NAMES, THIN, MIN_FOR_ESTIMATE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SnapStats = api;
 })(typeof window !== 'undefined' ? window : globalThis);

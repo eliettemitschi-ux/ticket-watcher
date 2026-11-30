@@ -97,6 +97,16 @@ jobs:
         timeout-minutes: 2
         run: node scripts/run-scanner.js
 
+      # Summary numbers from the private Snap price log, for the "When to book"
+      # section on the friends' page (docs/friend.html). Only summaries are written
+      # to the public docs/ folder, never the raw log (see scripts/publish-snap-stats.js).
+      # The file only changes when the hourly log does.
+      - name: Publish Snap stats
+        if: steps.private-data.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: node scripts/publish-snap-stats.js private-data/snap-history.json docs/snap-stats.json
+
       # Eurostar Snap is watched by the Cloudflare Worker (cron-worker/src/snap.js),
       # not here: since 13 Oct 2026 Snap answers GitHub's runners with HTTP 403.
 
@@ -131,7 +141,7 @@ jobs:
         run: |
           git config user.name "ticket-watcher-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add docs/events.json docs/status.json
+          for f in docs/events.json docs/status.json docs/snap-stats.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet && exit 0
           git commit -m "chore: update event data"
           # -X ours: if the same lines of the machine-generated JSON changed

@@ -243,6 +243,32 @@
     else select();
   }
 
+  // "When to book": the same quick answers and weekday chart as the owner's Stats
+  // tab, drawn from snap-stats.json (summary numbers only, no raw price log). A
+  // scheduled job rewrites that file about once an hour. Anything going wrong here
+  // just leaves the section hidden; it never affects adding or removing journeys.
+  function loadScript(src) {
+    if (root.SnapStats) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('stats code did not load'));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function loadSnapStats() {
+    try {
+      const [, res] = await Promise.all([loadScript('./stats.js'), fetch('./snap-stats.json', { cache: 'no-cache' })]);
+      if (!res.ok) return;
+      const stats = await res.json();
+      $('snap-stats-body').innerHTML = root.SnapStats.publicHtml(stats);
+      root.SnapStats.bindWeekday(stats);
+      $('snap-stats').hidden = false;
+    } catch { /* leave the section hidden */ }
+  }
+
   function start() {
     const fromLink = /^#key=([A-Za-z0-9_-]{16,})$/.exec(location.hash);
     if (fromLink) {
@@ -261,6 +287,8 @@
     render();
     refresh();
     setInterval(refresh, 60000);
+    loadSnapStats();
+    setInterval(loadSnapStats, 30 * 60000); // the file changes about hourly
   }
 
   start();
