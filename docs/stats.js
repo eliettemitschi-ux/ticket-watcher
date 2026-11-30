@@ -677,7 +677,7 @@
         [
           `Each comeback lasts a median of <strong>${hoursText(s.openH)}</strong>, and ${pct(s.brief, s.closed)} last 2 hours or less (probably single seats). ${s.multi ? `${s.multi} dates had several windows, usually ${days1(s.perDateMedian)}, up to ${s.perDateMax}.` : ''}`,
           s.before.n >= THIN
-            ? `Price: back at the <strong>same price</strong> as before it went ${pct(s.before.same, s.before.n)} of the time, <strong>cheaper ${pct(s.before.lower, s.before.n)}</strong>, dearer ${pct(s.before.higher, s.before.n)}. Against the very first price it is dearer ${pct(s.first.higher, s.first.n)} of the time (median ${signed(s.first.median)}) and cheaper only ${pct(s.first.lower, s.first.n)}.`
+            ? `Price: ${s.first.median > 0 ? `on average <strong>never cheaper than first release</strong> (median ${signed(s.first.median)})` : `back at or below first release on average (median ${signed(s.first.median)})`}.`
             : '',
         ].filter(Boolean),
       );
@@ -738,9 +738,8 @@
     const second = s.windows
       ? ` Once gone, tickets came back <strong>${days1(s.perDateAvg)} times</strong> per date on average, typically after <strong>${hoursText(s.gapH)}</strong> and for <strong>${hoursText(s.openH)}</strong> each time (average ${hoursText(s.openMeanH)}). <span class="stat-n">${plural(s.windows, 'comeback', 'comebacks')} on ${plural(s.everWent, 'sold-out date', 'sold-out dates')}.</span>`
       : ` Once gone, tickets did not come back on any of the ${s.everWent} sold-out dates.`;
-    const b = s.before;
-    const cheaper = b.n
-      ? ` <strong>Cheaper when back?</strong> ${b.lower ? `Sometimes: cheaper than just before it went on ${b.lower} of ${b.n} comebacks` : `No: never cheaper than just before it went (${b.n} comebacks)`} (same price on ${b.same}, dearer on ${b.higher}). Against the original price it was cheaper on ${s.first.lower} of ${s.first.n}${s.first.higher ? `, dearer on ${s.first.higher}` : ''}.`
+    const cheaper = s.first.n
+      ? ` <strong>Price:</strong> ${s.first.median > 0 ? `on average never cheaper than first release (median ${signed(s.first.median)})` : `back at or below first release on average (median ${signed(s.first.median)})`}.`
       : '';
     return `${first}<br>${second.trim()}${cheaper ? `<br>${cheaper.trim()}` : ''}`;
   }
