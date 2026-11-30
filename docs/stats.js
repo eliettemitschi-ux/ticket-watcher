@@ -206,10 +206,11 @@
 
     // Per travel weekday: raw figures, so both directions can be combined later.
     // appear / out are days before travel; hrs is how long after appearing the ticket first went.
-    const weekdayRaw = WEEKDAYS.map(() => ({ appear: [], out: [], hrs: [], finished: 0, soldOut: 0 }));
+    const weekdayRaw = WEEKDAYS.map(() => ({ appear: [], out: [], hrs: [], firstPrices: [], finished: 0, soldOut: 0 }));
     for (const l of appeared) {
       const w = weekdayRaw[weekdayIndex(l.date)];
       w.appear.push(daysBetween(londonDate(l.appearedAt), l.date));
+      if (l.prices.length) w.firstPrices.push(l.prices[0].price);
       const wentAfter = l.goneAt && ms(l.goneAt) >= ms(l.appearedAt);
       w.hrs.push({ h: wentAfter ? (ms(l.goneAt) - ms(l.appearedAt)) / 3600000 : null, age: (nowMs - ms(l.appearedAt)) / 3600000 });
       if (l.date <= todayIso) {
@@ -595,6 +596,8 @@
       h24: within(24),
       h48: within(48),
       medianHours: median(hrs.filter((x) => x.h !== null).map((x) => x.h)),
+      price: median(raws.flatMap((w) => w.firstPrices || [])), // typical first price
+      still24: within(24) === null ? null : 100 - within(24), // % still on sale 24 hours after appearing
     };
   }
 
@@ -808,6 +811,58 @@
       </div></div>`;
   }
 
+  // --- Which days are easiest? ------------------------------------------------------------
+  // Easiness = how often a ticket was still on sale 24 hours after it first appeared.
+  // Price = the typical first price. Ranked for the direction chosen in the chart above.
+
+  let rankSort = 'easy';
+
+  // The weekdays with enough dates to rank, in the chosen order.
+  function rankedDays(stats) {
+    const all = WEEKDAYS.map((name, i) => ({ i, ...weekdayFigures(stats, wkDir, i) }));
+    const ok = all.filter((r) => r.n >= 3 && r.still24 !== null && r.price !== null);
+    const byEasy = (a, b) => b.still24 - a.still24 || a.price - b.price;
+    const byCheap = (a, b) => a.price - b.price || b.still24 - a.still24;
+    return { ranked: [...ok].sort(rankSort === 'cheap' ? byCheap : byEasy), thin: all.filter((r) => !ok.includes(r)), ok };
+  }
+
+  function rankVerdictHtml(stats) {
+    const { ok } = rankedDays(stats);
+    if (ok.length < 3) return 'Not enough data yet to rank the days.';
+    const maxEasy = Math.max(...ok.map((r) => r.still24));
+    const minEasy = Math.min(...ok.map((r) => r.still24));
+    const minPrice = Math.min(...ok.map((r) => r.price));
+    const easiest = ok.filter((r) => r.still24 === maxEasy);
+    const hardest = ok.filter((r) => r.still24 === minEasy);
+    const cheapest = ok.filter((r) => r.price === minPrice);
+    const names = (days) => days.map((r) => r.name).join(' and ');
+    const same = easiest.length === cheapest.length && easiest.every((r) => cheapest.includes(r));
+    const lead = same
+      ? `<strong>${names(easiest)} ${easiest.length > 1 ? 'are' : 'is'} both the easiest and the cheapest</strong> (${maxEasy}% still on sale after a day, typically ${pounds(minPrice)}).`
+      : `<strong>Easiest: ${names(easiest)}</strong> (${maxEasy}% still on sale after a day). <strong>Cheapest: ${names(cheapest)}</strong> (typically ${pounds(minPrice)}).`;
+    return `${lead} Hardest: ${names(hardest)} (${minEasy}% still on sale after a day).`;
+  }
+  function rankRowsHtml(stats) {
+    const { ranked, thin: few } = rankedDays(stats);
+    if (!ranked.length) return '<p class="hint">Not enough data yet.</p>';
+    const best = Math.min(...ranked.map((r) => r.price));
+    const rows = ranked.map((r, idx) => `<div class="rk-row"><span class="rk-n">${idx + 1}</span><span class="rk-day">${r.name.slice(0, 3)}</span><span class="rk-bar"><span class="rk-fill" style="width:${r.still24}%"></span></span><span class="rk-pct">${r.still24}%</span><span class="rk-price${r.price === best ? ' rk-best' : ''}">${pounds(r.price)}</span></div>`);
+    const note = few.length ? `<p class="hint">Not ranked yet (fewer than 3 dates): ${few.map((r) => r.name).join(', ')}.</p>` : '';
+    return `${rows.join('')}${note}`;
+  }
+
+  function rankShell(stats) {
+    const sorts = [['easy', 'Easiest first'], ['cheap', 'Cheapest first']];
+    return `<h2 class="section-title">Which days are easiest?</h2>
+      <div class="wk-dirs" id="rk-sort">${sorts.map(([id, label]) => `<button type="button" class="wk-dir${id === rankSort ? ' wk-sel' : ''}" data-sort="${id}">${label}</button>`).join('')}</div>
+      <div class="event-card"><div class="event-main">
+        <p class="stat-line stat-verdict" id="rk-verdict">${rankVerdictHtml(stats)}</p>
+        <div class="rk-head"><span></span><span>Day</span><span>Still on sale 24 hours after release</span><span>Typical price</span></div>
+        <div id="rk-rows">${rankRowsHtml(stats)}</div>
+        <p class="hint">Easiness is how often a ticket was still there a day after it first appeared (higher is easier). Price is the typical first price. It follows the direction chosen above.</p>
+      </div></div>`;
+  }
+
   // Wires the direction buttons and weekday rows. Called after the page is inserted.
   function bindWeekday(stats) {
     const doc = typeof document !== 'undefined' ? document : null;
@@ -815,11 +870,26 @@
     const rows = doc.getElementById('wk-rows');
     const dirs = doc.getElementById('wk-dirs');
     if (!rows || !dirs) return;
+    const rankRows = doc.getElementById('rk-rows');
+    const sortBar = doc.getElementById('rk-sort');
     const redraw = () => {
       rows.innerHTML = weekdayRowsHtml(stats);
       doc.getElementById('wk-sentence').innerHTML = weekdaySentence(stats);
       for (const b of dirs.querySelectorAll('.wk-dir')) b.classList.toggle('wk-sel', b.dataset.dir === wkDir);
+      if (rankRows) {
+        rankRows.innerHTML = rankRowsHtml(stats);
+        doc.getElementById('rk-verdict').innerHTML = rankVerdictHtml(stats);
+      }
+      if (sortBar) for (const b of sortBar.querySelectorAll('.wk-dir')) b.classList.toggle('wk-sel', b.dataset.sort === rankSort);
     };
+    if (sortBar) {
+      sortBar.addEventListener('click', (e) => {
+        const b = e.target.closest('.wk-dir');
+        if (!b) return;
+        rankSort = b.dataset.sort;
+        redraw();
+      });
+    }
     dirs.addEventListener('click', (e) => {
       const b = e.target.closest('.wk-dir');
       if (!b) return;
@@ -841,6 +911,7 @@
       `<p class="hint">From our own hourly price log: ${plural(stats.events, 'change', 'changes')} over ${stats.daysCollected} days. A few weeks is a small sample, so treat it as a guide.</p>`,
       quickHtml(stats),
       weekdayShell(stats),
+      rankShell(stats),
     ].join('');
   }
 
@@ -854,6 +925,7 @@
     for (const n of notes) out.push(`<p class="form-msg error">${esc(n)}</p>`);
     out.push(quickHtml(stats));
     out.push(weekdayShell(stats));
+    out.push(rankShell(stats));
     out.push(estimateShell());
     out.push('<h2 class="section-title">Full detail</h2><p class="hint">Cheapest price per day, checked every hour. Every figure shows how many days it is based on; a few weeks is a small sample, and one month before Christmas may not match the rest of the year.</p>');
     out.push(compareHtml(stats));
@@ -861,7 +933,7 @@
     return out.join('');
   }
 
-  const api = { analyse, html, publicHtml, bindWeekday, weekdayFigures, secondFigures, typicalStory, estimate, estimateHtml, compare, confidenceFor, median, mode, ROUTE_NAMES, THIN, MIN_FOR_ESTIMATE };
+  const api = { analyse, html, publicHtml, bindWeekday, weekdayFigures, rankedDays, secondFigures, typicalStory, estimate, estimateHtml, compare, confidenceFor, median, mode, ROUTE_NAMES, THIN, MIN_FOR_ESTIMATE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SnapStats = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -167,6 +167,9 @@ function fakeWorker() {
   check('when to book: tapping a day shows that day\'s odds', (await page.locator('#wk-sentence').textContent()).startsWith('If you see a Thursday ticket'), true);
   await page.click('#wk-dirs .wk-dir[data-dir="paris-london"]');
   check('when to book: the direction buttons switch the chart', await page.locator('#wk-dirs .wk-sel').textContent(), 'Paris → London');
+  check('when to book: the day ranking is there', await page.locator('#snap-stats h2').allTextContents().then((t) => t.includes('Which days are easiest?')), true);
+  await page.click('#rk-sort .wk-dir[data-sort="cheap"]');
+  check('when to book: the ranking can be sorted by price', await page.locator('#rk-sort .wk-sel').textContent(), 'Cheapest first');
   // E2E_SHOTS=<folder> saves a picture of the section, for looking at it by eye.
   if (process.env.E2E_SHOTS) await page.locator('#snap-stats').screenshot({ path: path.join(process.env.E2E_SHOTS, 'when-to-book.png') });
   check('cap: the form says how many dates he can watch', await page.locator('#cap-note').textContent(), 'You can watch up to 12 dates at once (0 used).');

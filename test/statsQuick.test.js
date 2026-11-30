@@ -97,4 +97,38 @@ out = text(S.html(S.analyse(miss, NOW)));
 assert.ok(out.includes('Almost always'));
 assert.ok(out.includes('No tickets ever appeared for: London → Paris'));
 
+// Ranking the weekdays by how easy a ticket is to get, and by price.
+// 28 travel days per direction. Tuesday tickets stay on sale (gone 4 days before travel),
+// every other day's are gone 2 hours after they appear; Tuesdays also cost more.
+function rankHistory() {
+  const events = [];
+  for (let d = 0; d < 28; d++) {
+    const travel = Date.parse('2026-11-02T00:00:00Z') + d * DAY;
+    const date = new Date(travel).toISOString().slice(0, 10);
+    const tuesday = new Date(travel).getUTCDay() === 2;
+    for (const route of ['london-paris', 'paris-london']) {
+      events.push([iso(travel - 14 * DAY), route, date, null, 'i']);
+      events.push([iso(travel - 10 * DAY + 3600000), route, date, tuesday ? 55 : 40, 'n']);
+      events.push([iso(tuesday ? travel - 4 * DAY : travel - 10 * DAY + 3 * 3600000), route, date, null, 'g']);
+    }
+  }
+  events.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return { since: '2026-10-10T00:00Z', events };
+}
+const rankStats = S.analyse(rankHistory(), Date.parse('2027-01-10T12:00:00Z'));
+const ranking = S.rankedDays(rankStats);
+assert.strictEqual(ranking.ranked.length, 7);
+assert.strictEqual(ranking.ranked[0].name, 'Tuesday');
+assert.strictEqual(ranking.ranked[0].still24, 100);
+assert.strictEqual(ranking.ranked[0].price, 55);
+assert.strictEqual(ranking.ranked[6].still24, 0);
+out = text(S.html(rankStats));
+assert.ok(out.includes('Which days are easiest?'));
+assert.ok(out.includes('Easiest: Tuesday (100% still on sale after a day)'));
+assert.ok(out.includes('Hardest: Monday'));
+// Everything identical: a tie is said as a tie, not as one winner.
+assert.ok(text(S.html(S.analyse(history(false), NOW))).includes('are both the easiest and the cheapest'));
+// Too little data: no ranking is made up.
+assert.ok(text(S.html(S.analyse({ since: null, events: [] }, NOW))).includes('Not enough data yet to rank the days.'));
+
 console.log('All quick-answer tests passed.');

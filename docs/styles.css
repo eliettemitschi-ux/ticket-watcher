@@ -512,3 +512,18 @@ input:focus { outline: none; border-color: var(--accent); }
 .stat-n { color: var(--muted); font-size: 0.8rem; }
 
 .wk-back { opacity: 0.7; }
+
+/* Stats tab: which days are easiest */
+.rk-head, .rk-row { display: grid; grid-template-columns: 1.4rem 2.4rem 1fr 2.6rem 3.2rem; gap: 8px; align-items: center; }
+.rk-head { font-size: 0.7rem; color: var(--muted); margin: 6px 0 4px; }
+.rk-head span:nth-child(3) { grid-column: 3 / 5; }
+.rk-head span:nth-child(4) { grid-column: 5; text-align: right; }
+.rk-row { padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+.rk-row:last-child { border-bottom: 0; }
+.rk-n { color: var(--muted); font-size: 0.78rem; }
+.rk-day { color: var(--text); }
+.rk-bar { height: 10px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.rk-fill { display: block; height: 100%; background: var(--available); border-radius: 4px; }
+.rk-pct { text-align: right; color: var(--muted); font-size: 0.8rem; }
+.rk-price { text-align: right; font-weight: 600; }
+.rk-best { color: var(--available); }
