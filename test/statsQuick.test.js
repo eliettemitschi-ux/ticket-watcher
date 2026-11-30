@@ -58,6 +58,17 @@ out = text(S.html(stats));
 assert.ok(out.includes('Yes, often. Tickets came back on 12 of 24 dates'));
 assert.ok(out.includes('a median of 5 hours'));
 
+// Per weekday: how many comebacks, after how long, for how long, and drawn in the chart.
+const mon = S.secondFigures(stats, 'both', 0);
+assert.strictEqual(mon.everWent, 4); // two Mondays, two directions
+assert.strictEqual(mon.windows, 2);
+assert.strictEqual(mon.perDateAvg, 0.5);
+assert.strictEqual(Math.round(mon.gapH), 6);
+assert.ok(out.includes('Once gone, tickets came back'));
+assert.ok(out.includes('typically after 6 hours'));
+assert.ok(S.html(stats).includes('wk-back')); // comeback windows are drawn
+assert.ok(out.includes('· back ~'));
+
 // The weekday chart: tickets appear 10 days before, gone 4 days before, and
 // every ticket went 4 days 6 hours after appearing (so none within 24 hours).
 const w = S.weekdayFigures(stats, 'both', 0);

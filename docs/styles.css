@@ -511,3 +511,4 @@ input:focus { outline: none; border-color: var(--accent); }
 .wk-axis { display: flex; justify-content: space-between; margin: 4px 0 6px calc(2.4rem + 8px); padding: 0 4px; font-size: 0.72rem; color: var(--muted); }
 .stat-n { color: var(--muted); font-size: 0.8rem; }
 
+.wk-back { opacity: 0.7; }

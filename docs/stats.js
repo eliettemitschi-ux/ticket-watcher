@@ -227,10 +227,10 @@
     const perDate = [];
     for (const l of lives) {
       const ws = windowsOf(l);
-      if (l.goneAt && l.prices.length) perDate.push(ws.length);
+      if (l.goneAt && l.prices.length) perDate.push({ wd: weekdayIndex(l.date), n: ws.length });
       for (const w of ws) windows.push({ ...w, date: l.date, dFirst: l.prices.length ? w.priceBack - l.prices[0].price : null });
     }
-    const second = { everWent: everWent.length, returned: perDate.filter((n) => n > 0).length, perDate, windows };
+    const second = { everWent: everWent.length, returned: perDate.filter((p) => p.n > 0).length, perDate, windows };
 
     return {
       reliability,
@@ -590,22 +590,27 @@
   }
 
   // Everything about tickets that come back after going, pooled over the chosen direction(s).
-  function secondFigures(stats, dir) {
+  // wd (0 = Monday) limits it to one travel weekday.
+  function secondFigures(stats, dir, wd = null) {
     const rs = routesFor(stats, dir).map((r) => r.second);
-    const windows = rs.flatMap((s) => s.windows);
+    const windows = rs.flatMap((s) => s.windows).filter((w) => wd === null || weekdayIndex(w.date) === wd);
+    const dates = rs.flatMap((s) => s.perDate).filter((p) => wd === null || p.wd === wd);
     const closed = windows.filter((w) => w.openH !== null);
     const before = windows.filter((w) => w.priceBefore !== null).map((w) => w.priceBack - w.priceBefore);
     const first = windows.filter((w) => w.dFirst !== null).map((w) => w.dFirst);
-    const counts = rs.flatMap((s) => s.perDate).filter((n) => n > 0);
+    const counts = dates.map((p) => p.n).filter((n) => n > 0);
     return {
-      everWent: rs.reduce((a, s) => a + s.everWent, 0),
-      returned: rs.reduce((a, s) => a + s.returned, 0),
+      everWent: dates.length,
+      returned: dates.filter((p) => p.n > 0).length,
       windows: windows.length,
+      perDateAvg: dates.length ? windows.length / dates.length : null, // comebacks per date that sold out
       multi: counts.filter((n) => n > 1).length,
       perDateMedian: median(counts),
       perDateMax: counts.length ? Math.max(...counts) : 0,
       gapH: median(windows.map((w) => w.gapH)),
+      gapMeanH: mean(windows.map((w) => w.gapH)),
       openH: median(closed.map((w) => w.openH)),
+      openMeanH: mean(closed.map((w) => w.openH)),
       brief: closed.filter((w) => w.openH <= 2).length,
       closed: closed.length,
       before: { n: before.length, higher: before.filter((x) => x > 0).length, lower: before.filter((x) => x < 0).length, same: before.filter((x) => x === 0).length },
@@ -678,6 +683,25 @@
   let wkDir = 'both';
   let wkSel = 0;
 
+  // The comeback windows for one weekday: after the first sell-out, the average number of
+  // times tickets returned, each after the typical gap and lasting the typical window.
+  function comebackBars(stats, i, outPct) {
+    const s = secondFigures(stats, wkDir, i);
+    if (s.everWent < 3 || !s.perDateAvg || s.gapH === null || s.openH === null) return { html: '', times: 0 };
+    const times = Math.min(4, Math.max(1, Math.round(s.perDateAvg)));
+    const dayPct = 100 / AXIS_DAYS;
+    let cursor = outPct;
+    let html = '';
+    for (let k = 0; k < times; k++) {
+      const start = cursor + (s.gapH / 24) * dayPct;
+      if (start >= 100) break;
+      const width = Math.min(100 - start, Math.max(1.2, (s.openH / 24) * dayPct));
+      html += `<span class="wk-on wk-back" style="left:${start}%;width:${width}%"></span>`;
+      cursor = start + width;
+    }
+    return { html, times: s.perDateAvg };
+  }
+
   function weekdayRowsHtml(stats) {
     return WEEKDAYS.map((name, i) => {
       const f = weekdayFigures(stats, wkDir, i);
@@ -685,12 +709,13 @@
       if (f.appear === null) return `<div class="wk-row"><span class="wk-day">${short}</span><span class="wk-track"></span><span class="wk-note">no data yet</span></div>`;
       const a = leftPct(f.appear);
       const o = f.out === null ? null : leftPct(f.out);
-      const on = o === null ? '' : `<span class="wk-on" style="left:${a}%;width:${Math.max(1.5, o - a)}%"></span><span class="wk-gone" style="left:${Math.max(o, a + 1.5)}%;right:0"></span>`;
+      const on = o === null ? '' : `<span class="wk-gone" style="left:${Math.max(o, a + 1.5)}%;right:0"></span><span class="wk-on" style="left:${a}%;width:${Math.max(1.5, o - a)}%"></span>`;
+      const back = o === null ? { html: '', times: 0 } : comebackBars(stats, i, Math.max(o, a + 1.5));
       const onNoOut = o === null ? `<span class="wk-on" style="left:${a}%;right:0"></span>` : '';
       const note = f.out === null
         ? `appears ~${days1(f.appear)} days before · none sold out early`
-        : `appears ~${days1(f.appear)} days before · gone ~${days1(f.out)} days before`;
-      return `<button type="button" class="wk-row${i === wkSel ? ' wk-sel' : ''}" data-wk="${i}"><span class="wk-day">${short}</span><span class="wk-track"><span class="wk-pre" style="width:${a}%"></span>${on}${onNoOut}</span><span class="wk-note">${note}</span></button>`;
+        : `appears ~${days1(f.appear)} days before · gone ~${days1(f.out)} days before${back.times ? ` · back ~${days1(back.times)}×` : ''}`;
+      return `<button type="button" class="wk-row${i === wkSel ? ' wk-sel' : ''}" data-wk="${i}"><span class="wk-day">${short}</span><span class="wk-track"><span class="wk-pre" style="width:${a}%"></span>${on}${back.html}${onNoOut}</span><span class="wk-note">${note}</span></button>`;
     }).join('');
   }
 
@@ -698,10 +723,14 @@
     const f = weekdayFigures(stats, wkDir, wkSel);
     const name = WEEKDAYS[wkSel];
     if (f.h24 === null) return `No ${name} ticket has been seen yet.`;
-    const first = `If you see a <strong>${name}</strong> ticket, <strong>${f.h24}% were gone within 24 hours</strong> (${f.h48}% within 48), typically after ${hoursText(f.medianHours)}.`;
-    return `${first}${f.n < THIN ? ' <span class="stat-thin">few dates, treat as a hint</span>' : ''} <span class="stat-n">Based on ${plural(f.n, 'date', 'dates')}.</span>`;
+    const first = `If you see a <strong>${name}</strong> ticket, <strong>${f.h24}% were gone within 24 hours</strong> (${f.h48}% within 48), typically after ${hoursText(f.medianHours)}.${f.n < THIN ? ' <span class="stat-thin">few dates, treat as a hint</span>' : ''} <span class="stat-n">Based on ${plural(f.n, 'date', 'dates')}.</span>`;
+    const s = secondFigures(stats, wkDir, wkSel);
+    if (s.everWent < 3) return first;
+    const second = s.windows
+      ? ` Once gone, tickets came back <strong>${days1(s.perDateAvg)} times</strong> per date on average, typically after <strong>${hoursText(s.gapH)}</strong> and for <strong>${hoursText(s.openH)}</strong> each time (average ${hoursText(s.openMeanH)}). <span class="stat-n">${plural(s.windows, 'comeback', 'comebacks')} on ${plural(s.everWent, 'sold-out date', 'sold-out dates')}.</span>`
+      : ` Once gone, tickets did not come back on any of the ${s.everWent} sold-out dates.`;
+    return `${first}<br>${second.trim()}`;
   }
-
   function weekdayShell(stats) {
     const dirs = [['both', 'Both directions'], ['london-paris', ROUTE_NAMES['london-paris']], ['paris-london', ROUTE_NAMES['paris-london']]];
     return `<h2 class="section-title">When tickets appear and run out</h2>
