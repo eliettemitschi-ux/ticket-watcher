@@ -490,3 +490,24 @@ input:focus { outline: none; border-color: var(--accent); }
 .conf-high { background: rgba(52,207,133,0.14); color: var(--available); }
 .conf-medium { background: rgba(226,171,76,0.14); color: var(--pending); }
 .conf-low { background: rgba(240,85,92,0.14); color: var(--sold-out); }
+
+/* Stats tab: weekday timeline (when tickets appear and run out) */
+.wk-dirs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+.wk-dir { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.wk-dir.wk-sel { color: var(--text); border-color: var(--accent); background: rgba(124, 158, 255, 0.12); }
+.wk-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.75rem; color: var(--muted); margin: 0 0 8px; }
+.wk-key { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.wk-key-on { background: var(--available); }
+.wk-key-gone { background: var(--border); }
+.wk-key-pre { background: transparent; border-top: 2px dashed var(--muted); height: 0; }
+.wk-row { display: grid; grid-template-columns: 2.4rem 1fr; gap: 2px 8px; align-items: center; width: 100%; text-align: left; background: transparent; color: var(--text); border: 0; border-radius: 6px; padding: 5px 4px; font: inherit; cursor: pointer; opacity: 0.6; }
+.wk-row.wk-sel { opacity: 1; background: rgba(124, 158, 255, 0.08); }
+.wk-day { font-size: 0.82rem; color: var(--muted); }
+.wk-track { position: relative; height: 14px; }
+.wk-pre { position: absolute; left: 0; top: 6px; border-top: 2px dashed var(--muted); height: 0; }
+.wk-on { position: absolute; top: 0; bottom: 0; background: var(--available); border-radius: 3px; min-width: 6px; }
+.wk-gone { position: absolute; top: 0; bottom: 0; background: var(--border); border-radius: 3px; }
+.wk-note { grid-column: 2; font-size: 0.72rem; color: var(--muted); }
+.wk-axis { display: flex; justify-content: space-between; margin: 4px 0 6px calc(2.4rem + 8px); padding: 0 4px; font-size: 0.72rem; color: var(--muted); }
+.stat-n { color: var(--muted); font-size: 0.8rem; }
+

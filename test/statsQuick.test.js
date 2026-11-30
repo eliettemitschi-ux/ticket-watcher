@@ -1,22 +1,29 @@
-// The "Quick answers" block at the top of the Stats tab.
+// The "Quick answers" block and weekday chart at the top of the Stats tab.
 const assert = require('assert');
 const S = require('../docs/stats.js');
 
-const NOW = Date.parse('2026-12-01T12:00:00Z');
+const NOW = Date.parse('2026-12-10T12:00:00Z');
+const iso = (ms) => new Date(ms).toISOString().slice(0, 16) + 'Z';
+const DAY = 86400000;
 
 // 12 travel days per direction: first seen not on sale, tickets appear 10 days
 // before travel, price rises 2 days later, tickets gone 4 days before travel.
-function history() {
+// With comeback = true, every other date also gets one comeback: back 6 hours
+// after going, at a higher price, lasting 5 hours.
+function history(comeback) {
   const events = [];
-  const iso = (ms) => new Date(ms).toISOString().slice(0, 16) + 'Z';
   for (let d = 0; d < 12; d++) {
-    const travel = Date.parse('2026-11-05T00:00:00Z') + d * 86400000;
+    const travel = Date.parse('2026-11-05T00:00:00Z') + d * DAY;
     const date = new Date(travel).toISOString().slice(0, 10);
     for (const route of ['london-paris', 'paris-london']) {
-      events.push([iso(travel - 14 * 86400000), route, date, null, 'i']);
-      events.push([iso(travel - 10 * 86400000 + 3600000), route, date, 40, 'n']);
-      events.push([iso(travel - 8 * 86400000), route, date, 55, 'c']);
-      events.push([iso(travel - 4 * 86400000), route, date, null, 'g']);
+      events.push([iso(travel - 14 * DAY), route, date, null, 'i']);
+      events.push([iso(travel - 10 * DAY + 3600000), route, date, 40, 'n']);
+      events.push([iso(travel - 8 * DAY), route, date, 55, 'c']);
+      events.push([iso(travel - 4 * DAY), route, date, null, 'g']);
+      if (comeback && d % 2 === 0) {
+        events.push([iso(travel - 4 * DAY + 6 * 3600000), route, date, 60, 'n']);
+        events.push([iso(travel - 4 * DAY + 11 * 3600000), route, date, null, 'g']);
+      }
     }
   }
   events.sort((a, b) => (a[0] < b[0] ? -1 : 1));
@@ -25,15 +32,46 @@ function history() {
 
 const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-// Empty history must not throw and still shows the three questions.
+// Empty history must not throw and still shows every section.
 let html = S.html(S.analyse({ since: null, events: [] }, NOW));
-for (const q of ['1. When should I book?', '2. Ticket available: wait or buy?', '3. Will tickets appear?']) assert.ok(html.includes(q), q);
+for (const q of ['1. When to book', '2. Wait or buy?', '3. Will tickets appear?', '4. Second chances', 'When tickets appear and run out']) assert.ok(html.includes(q), q);
 
-// With data: tickets appear 10 days out, waiting never got cheaper, every date got tickets.
-const out = text(S.html(S.analyse(history(), NOW)));
+// With data and no comebacks.
+let out = text(S.html(S.analyse(history(false), NOW)));
 assert.ok(out.includes('about 10 days before travel'));
 assert.ok(out.includes("Don't wait."));
-assert.ok(out.includes('Yes, so far every date got tickets.'));
-assert.ok(out.includes('the latest any date appeared was 10 days before travel') || out.includes('The latest any date appeared was 10 days before travel'));
+assert.ok(out.includes('Yes. Every date we watched'));
+assert.ok(out.includes('Rarely. None of the 24 dates that sold out had tickets come back'));
+assert.ok(out.includes('Never later than 10 days before travel'));
+
+// With comebacks: how often, how long the windows last, and what they cost.
+const stats = S.analyse(history(true), NOW);
+const sec = S.secondFigures(stats, 'both');
+assert.strictEqual(sec.everWent, 24);
+assert.strictEqual(sec.returned, 12);
+assert.strictEqual(sec.windows, 12);
+assert.strictEqual(Math.round(sec.gapH), 6);
+assert.strictEqual(Math.round(sec.openH), 5);
+assert.strictEqual(sec.first.higher, 12); // back dearer than the first price
+assert.strictEqual(sec.before.higher, 12); // and dearer than just before it went
+out = text(S.html(stats));
+assert.ok(out.includes('Yes, often. Tickets came back on 12 of 24 dates'));
+assert.ok(out.includes('a median of 5 hours'));
+
+// The weekday chart: tickets appear 10 days before, gone 4 days before, and
+// every ticket went 4 days 6 hours after appearing (so none within 24 hours).
+const w = S.weekdayFigures(stats, 'both', 0);
+assert.strictEqual(w.appear, 10);
+assert.strictEqual(w.out, 4);
+assert.strictEqual(w.h24, 0);
+const one = S.weekdayFigures(stats, 'london-paris', 0);
+assert.ok(one.n > 0 && one.n < w.n);
+
+// A date that never got tickets is named, not hidden.
+const miss = history(false);
+miss.events.push(['2026-11-17T00:00Z', 'london-paris', '2026-11-30', null, 'i']); // seen 13 days ahead, before release
+out = text(S.html(S.analyse(miss, NOW)));
+assert.ok(out.includes('Almost always'));
+assert.ok(out.includes('No tickets ever appeared for: London → Paris'));
 
 console.log('All quick-answer tests passed.');

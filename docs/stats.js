@@ -96,6 +96,35 @@
     return last;
   };
 
+  // The "windows" in which a gone ticket came back: when it returned, how long after it went,
+  // the price it came back at against the price just before it went, and how long it stayed
+  // (openH null while it is still on sale).
+  function windowsOf(life) {
+    const out = [];
+    let everOn = false;
+    let lastPrice = null;
+    let priceBeforeGone = null;
+    let goneT = null;
+    let cur = null;
+    for (const e of life.timeline) {
+      if (e.price !== null) {
+        if (everOn && goneT !== null && !cur) {
+          cur = { gapH: (ms(e.t) - ms(goneT)) / 3600000, priceBefore: priceBeforeGone, priceBack: e.price, backT: e.t, openH: null };
+          out.push(cur);
+          goneT = null;
+        }
+        everOn = true;
+        lastPrice = e.price;
+      } else if (everOn && lastPrice !== null) {
+        if (cur) { cur.openH = (ms(e.t) - ms(cur.backT)) / 3600000; cur = null; }
+        priceBeforeGone = lastPrice;
+        goneT = e.t;
+        lastPrice = null;
+      }
+    }
+    return out.map(({ backT, ...rest }) => rest);
+  }
+
   // For each wait point: of the days that already had tickets at the time of the first price,
   // what had happened to the ticket and its price k days before travel?
   function waitStats(lives, nowMs) {
@@ -172,12 +201,42 @@
     // and only once their travel day has passed (so there is a final answer).
     const todayIso = londonDate(`${new Date(nowMs).toISOString().slice(0, 16)}Z`);
     const watched = lives.filter((l) => l.firstSeen && l.alreadyOnSale === false && daysBetween(londonDate(l.firstSeen), l.date) >= EARLY_LEAD && l.date <= todayIso);
-    const reliability = { n: watched.length, appeared: watched.filter((l) => l.appearedAt).length };
+    const reliability = { n: watched.length, appeared: watched.filter((l) => l.appearedAt).length, missed: watched.filter((l) => !l.appearedAt).map((l) => l.date) };
     const overdue = lives.filter((l) => !l.onSale && !l.goneAt && !l.prices.length && l.date > todayIso && lead.length && daysBetween(todayIso, l.date) < Math.max(...lead)).length;
+
+    // Per travel weekday: raw figures, so both directions can be combined later.
+    // appear / out are days before travel; hrs is how long after appearing the ticket first went.
+    const weekdayRaw = WEEKDAYS.map(() => ({ appear: [], out: [], hrs: [], finished: 0, soldOut: 0 }));
+    for (const l of appeared) {
+      const w = weekdayRaw[weekdayIndex(l.date)];
+      w.appear.push(daysBetween(londonDate(l.appearedAt), l.date));
+      const wentAfter = l.goneAt && ms(l.goneAt) >= ms(l.appearedAt);
+      w.hrs.push({ h: wentAfter ? (ms(l.goneAt) - ms(l.appearedAt)) / 3600000 : null, age: (nowMs - ms(l.appearedAt)) / 3600000 });
+      if (l.date <= todayIso) {
+        w.finished += 1;
+        if (wentAfter) {
+          const out = daysBetween(londonDate(l.goneAt), l.date);
+          if (out > LATE_DAYS) { w.soldOut += 1; w.out.push(out); }
+        }
+      }
+    }
+
+    // Second chances: tickets that came back after going. Each return opens a "window".
+    const everWent = lives.filter((l) => l.goneAt && l.prices.length);
+    const windows = [];
+    const perDate = [];
+    for (const l of lives) {
+      const ws = windowsOf(l);
+      if (l.goneAt && l.prices.length) perDate.push(ws.length);
+      for (const w of ws) windows.push({ ...w, date: l.date, dFirst: l.prices.length ? w.priceBack - l.prices[0].price : null });
+    }
+    const second = { everWent: everWent.length, returned: perDate.filter((n) => n > 0).length, perDate, windows };
 
     return {
       reliability,
       overdue,
+      weekdayRaw,
+      second,
       wait: waitStats(lives, nowMs),
       tracked: lives.length,
       notOnSaleYet: lives.filter((l) => !l.onSale && !l.goneAt && !l.prices.length).length,
@@ -498,57 +557,188 @@
       <div id="est-body"></div>`;
   }
 
-  // The three answers up top: when to book, wait or buy, and will tickets appear.
+  // --- Quick answers: short, answer first --------------------------------------------
+
+  const ROUTE_IDS = Object.keys(ROUTE_NAMES);
+  const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  const days1 = (x) => (Math.round(x * 10) / 10).toString();
+  const hoursText = (h) => (h === null ? 'n/a' : h < 36 ? `${Math.round(h)} hours` : `${days1(h / 24)} days`);
+  const routesFor = (stats, dir) => (dir === 'both' ? ROUTE_IDS : [dir]).map((id) => stats.routes[id]);
+
+  // One weekday's figures, pooled over the chosen direction(s).
+  function weekdayFigures(stats, dir, i) {
+    const raws = routesFor(stats, dir).map((r) => r.weekdayRaw[i]);
+    const appear = raws.flatMap((w) => w.appear);
+    const out = raws.flatMap((w) => w.out);
+    const hrs = raws.flatMap((w) => w.hrs);
+    const within = (H) => {
+      const eligible = hrs.filter((x) => x.h !== null || x.age >= H);
+      const hit = eligible.filter((x) => x.h !== null && x.h <= H);
+      return eligible.length ? Math.round((100 * hit.length) / eligible.length) : null;
+    };
+    return {
+      name: WEEKDAYS[i],
+      n: appear.length,
+      appear: mean(appear),
+      out: mean(out),
+      finished: raws.reduce((a, w) => a + w.finished, 0),
+      soldOut: raws.reduce((a, w) => a + w.soldOut, 0),
+      h24: within(24),
+      h48: within(48),
+      medianHours: median(hrs.filter((x) => x.h !== null).map((x) => x.h)),
+    };
+  }
+
+  // Everything about tickets that come back after going, pooled over the chosen direction(s).
+  function secondFigures(stats, dir) {
+    const rs = routesFor(stats, dir).map((r) => r.second);
+    const windows = rs.flatMap((s) => s.windows);
+    const closed = windows.filter((w) => w.openH !== null);
+    const before = windows.filter((w) => w.priceBefore !== null).map((w) => w.priceBack - w.priceBefore);
+    const first = windows.filter((w) => w.dFirst !== null).map((w) => w.dFirst);
+    const counts = rs.flatMap((s) => s.perDate).filter((n) => n > 0);
+    return {
+      everWent: rs.reduce((a, s) => a + s.everWent, 0),
+      returned: rs.reduce((a, s) => a + s.returned, 0),
+      windows: windows.length,
+      multi: counts.filter((n) => n > 1).length,
+      perDateMedian: median(counts),
+      perDateMax: counts.length ? Math.max(...counts) : 0,
+      gapH: median(windows.map((w) => w.gapH)),
+      openH: median(closed.map((w) => w.openH)),
+      brief: closed.filter((w) => w.openH <= 2).length,
+      closed: closed.length,
+      before: { n: before.length, higher: before.filter((x) => x > 0).length, lower: before.filter((x) => x < 0).length, same: before.filter((x) => x === 0).length },
+      first: { n: first.length, higher: first.filter((x) => x > 0).length, median: median(first) },
+    };
+  }
+
   function quickHtml(stats) {
-    const ids = Object.keys(ROUTE_NAMES);
-    const rs = ids.map((id) => ({ id, r: stats.routes[id] }));
-    const card = (title, question, body) => `<div class="event-card"><div class="event-main"><p class="event-name">${esc(title)}</p><p class="event-venue">${esc(question)}</p>${body}</div></div>`;
-    const line = (t) => `<p class="stat-line">${t}</p>`;
+    const rs = ROUTE_IDS.map((id) => ({ id, r: stats.routes[id] }));
+    const card = (title, verdict, lines) => `<div class="event-card"><div class="event-main"><p class="event-name">${esc(title)}</p><p class="stat-line stat-verdict">${verdict}</p>${lines.map((l) => `<p class="stat-line">${l}</p>`).join('')}</div></div>`;
 
     // 1. When to book
-    const timing = rs.filter(({ r }) => r.appear.lead.n).map(({ id, r }) => {
-      const l = r.appear.lead;
-      return line(`<strong>${esc(ROUTE_NAMES[id])}:</strong> tickets appear about <strong>${l.median} days before travel</strong> (range ${l.min}–${l.max}), most often <strong>${hourLabel(r.appear.hour.mode)}</strong> London time. ${plural(l.n, 'day', 'days')} seen.${thin(l.n)}`);
-    });
-    const wk = WEEKDAYS.map((name, i) => {
-      const ps = rs.map(({ r }) => r.byWeekday[i].medianFirstPrice).filter((x) => x !== null);
-      return { name, price: ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null };
-    }).filter((w) => w.price !== null).sort((a, b) => a.price - b.price);
-    const wkLine = wk.length >= 4
-      ? line(`Cheapest travel days (typical first price): <strong>${wk.slice(0, 2).map((w) => `${w.name} ${pounds(Math.round(w.price))}`).join(', ')}</strong>. Dearest: ${wk.slice(-2).reverse().map((w) => `${w.name} ${pounds(Math.round(w.price))}`).join(', ')}. <span class="stat-thin">only a handful of dates per weekday, treat as a hint</span>`)
-      : '';
-    const q1 = card('1. When should I book?', 'When do tickets show up, and what is cheapest?', (timing.join('') || line('Not enough data yet.')) + wkLine + line('Set a reminder for the day tickets are due and look just after midnight London time.'));
+    const leads = rs.filter(({ r }) => r.appear.lead.n);
+    const lead = leads.length ? Math.round(median(leads.flatMap(({ r }) => r.appear.leadValues))) : null;
+    const hourMode = leads.length ? mode(leads.map(({ r }) => r.appear.hour.mode)) : null;
+    const q1 = card(
+      '1. When to book',
+      lead === null ? 'Not enough data yet.' : `Tickets appear about <strong>${lead} days before travel</strong>, most often ${hourLabel(hourMode)} London time.`,
+      ['Set a reminder for that day. The chart below shows it for each weekday.'],
+    );
 
-    // 2. Wait or buy now
-    const waitAt = (k) => {
-      const rows = rs.map(({ r }) => r.wait.find((w) => w.k === k));
-      const sum = (key) => rows.reduce((a, w) => a + w[key], 0);
-      const diffs = rows.flatMap((w) => w.diffs);
-      return { k, n: sum('n'), gone: sum('gone'), higher: sum('higher'), lower: sum('lower'), same: sum('same'), medianDiff: median(diffs) };
-    };
-    const w = [7, 5, 3, 1].map(waitAt);
-    const waitLines = w.filter((x) => x.n).map((x) => line(`<strong>Wait until ${x.k} ${x.k === 1 ? 'day' : 'days'} before travel:</strong> ticket gone on ${pct(x.gone, x.n)}, dearer on ${pct(x.higher, x.n)}, same on ${pct(x.same, x.n)}, <strong>cheaper on ${pct(x.lower, x.n)}</strong> (${plural(x.n, 'date', 'dates')}, both directions).`));
-    // The verdict rests on the 3-days-before-travel comparison alone, so the same date is not counted twice.
-    const tot = w.find((x) => x.k === 3);
-    let verdict;
-    if (tot.n < THIN) verdict = 'Too early to tell whether waiting helps.';
-    else if (tot.lower / tot.n < 0.1) verdict = `<strong>Don't wait.</strong> Waiting until 3 days before travel got a lower price on only ${tot.lower} of ${tot.n} dates, and the ticket was gone or dearer on most. Buy when you see a price you are happy with.`;
-    else verdict = `Waiting until 3 days before travel got a lower price on ${pct(tot.lower, tot.n)} of dates but lost the ticket on ${pct(tot.gone, tot.n)}. It is a gamble.`;
-    const q2 = card('2. Ticket available: wait or buy?', 'If I see a ticket, what happens if I wait?', `<p class="stat-line stat-verdict">${verdict}</p>${waitLines.join('')}`);
+    // 2. Wait or buy now (judged at 3 days before travel, so no date is counted twice)
+    const w3 = rs.map(({ r }) => r.wait.find((w) => w.k === 3)).reduce((a, w) => ({ n: a.n + w.n, gone: a.gone + w.gone, higher: a.higher + w.higher, lower: a.lower + w.lower }), { n: 0, gone: 0, higher: 0, lower: 0 });
+    const w3line = w3.n ? `Wait until 3 days before: gone on ${pct(w3.gone, w3.n)}, dearer on ${pct(w3.higher, w3.n)}, cheaper on ${pct(w3.lower, w3.n)} (${plural(w3.n, 'date', 'dates')}).` : '';
+    const q2 = card(
+      '2. Wait or buy?',
+      w3.n < THIN ? 'Too early to tell.' : w3.lower / w3.n < 0.1 ? "<strong>Don't wait.</strong> Waiting almost never got a lower price." : `Waiting got a lower price on ${pct(w3.lower, w3.n)} of dates but lost the ticket on ${pct(w3.gone, w3.n)}.`,
+      [w3line, 'Prices step up a few pounds at a time, so the price you first see is usually the cheapest.'].filter(Boolean),
+    );
 
     // 3. Will tickets appear
     const rel = rs.reduce((a, { r }) => ({ n: a.n + r.reliability.n, appeared: a.appeared + r.reliability.appeared }), { n: 0, appeared: 0 });
+    const earliest = leads.length ? Math.min(...leads.map(({ r }) => r.appear.lead.min)) : null;
     const overdue = rs.reduce((a, { r }) => a + r.overdue, 0);
-    const lat = Math.min(...rs.filter(({ r }) => r.appear.lead.n).map(({ r }) => r.appear.lead.min));
-    const q3body = [
-      rel.n >= 1 ? `<p class="stat-line stat-verdict">${rel.appeared === rel.n ? '<strong>Yes, so far every date got tickets.</strong>' : `<strong>${rel.appeared} of ${rel.n} dates got tickets.</strong>`} Of ${plural(rel.n, 'date', 'dates')} we watched from before release (both directions), ${rel.appeared} did.${thin(rel.n / 2)}</p>` : '<p class="stat-line">Not enough data yet.</p>',
-      Number.isFinite(lat) ? line(`The latest any date appeared was <strong>${lat} days before travel</strong>. If a date is closer than that and still not on sale, it is unlikely to appear.`) : '',
-      line(`${overdue === 0 ? 'No date is overdue right now.' : `<strong>${plural(overdue, 'date is', 'dates are')} overdue right now</strong> (inside the usual window but not on sale).`}`),
-      line(`The only dates that never had tickets were ones already in view at our very first look${stats.since ? ` (${esc(londonFmt({ day: 'numeric', month: 'short' }).format(new Date(ms(stats.since))))})` : ''}, before we started watching, so we cannot tell if tickets existed for them.`),
-    ].join('');
-    const q3 = card('3. Will tickets appear?', 'Does every date eventually get tickets?', q3body);
+    const missed = rs.flatMap(({ id, r }) => r.reliability.missed.map((date) => `${ROUTE_NAMES[id]}, ${dayLabel(date)}`));
+    const q3 = card(
+      '3. Will tickets appear?',
+      rel.n < 1 ? 'Not enough data yet.' : rel.appeared === rel.n ? `<strong>Yes.</strong> Every date we watched from before release got tickets (${rel.appeared} of ${rel.n}).` : `<strong>${rel.appeared / rel.n >= 0.9 ? 'Almost always' : 'Not always'}.</strong> ${rel.appeared} of ${rel.n} dates watched from before release got tickets.`,
+      [
+        missed.length ? `No tickets ever appeared for: ${missed.map(esc).join('; ')}.` : '',
+        earliest !== null ? `Never later than ${earliest} days before travel, so a date closer than that with nothing on sale is unlikely to appear.` : '',
+        overdue ? `${plural(overdue, 'date is', 'dates are')} overdue right now.` : '',
+      ].filter(Boolean),
+    );
 
-    return `<h2 class="section-title">Quick answers</h2>${q1}${q2}${q3}`;
+    // 4. Second chances
+    const s = secondFigures(stats, 'both');
+    const q4 = s.everWent < THIN
+      ? card('4. Second chances', 'Too early to tell.', [])
+      : s.returned === 0
+        ? card('4. Second chances', `<strong>Rarely.</strong> None of the ${s.everWent} dates that sold out had tickets come back.`, [])
+        : card(
+        '4. Second chances',
+        `<strong>Yes, often.</strong> Tickets came back on ${s.returned} of ${s.everWent} dates that sold out (${pct(s.returned, s.everWent)}), typically ${hoursText(s.gapH)} later.`,
+        [
+          `Each comeback lasts a median of <strong>${hoursText(s.openH)}</strong>, and ${pct(s.brief, s.closed)} last 2 hours or less (probably single seats). ${s.multi ? `${s.multi} dates had several windows, usually ${days1(s.perDateMedian)}, up to ${s.perDateMax}.` : ''}`,
+          s.before.n >= THIN
+            ? `Price: back at the <strong>same price</strong> as before it went ${pct(s.before.same, s.before.n)} of the time, ${pct(s.before.higher, s.before.n)} dearer, ${pct(s.before.lower, s.before.n)} cheaper. Against the very first price it is <strong>dearer ${pct(s.first.higher, s.first.n)}</strong> of the time (median ${signed(s.first.median)}).`
+            : '',
+        ].filter(Boolean),
+      );
+
+    return `<h2 class="section-title">Quick answers</h2>${q1}${q2}${q3}${q4}`;
+  }
+
+  // --- The weekday chart ------------------------------------------------------------------
+
+  const AXIS_DAYS = 11; // the chart runs from 11 days before travel to the travel day
+  const leftPct = (d) => Math.max(0, Math.min(100, ((AXIS_DAYS - d) / AXIS_DAYS) * 100));
+  let wkDir = 'both';
+  let wkSel = 0;
+
+  function weekdayRowsHtml(stats) {
+    return WEEKDAYS.map((name, i) => {
+      const f = weekdayFigures(stats, wkDir, i);
+      const short = name.slice(0, 3);
+      if (f.appear === null) return `<div class="wk-row"><span class="wk-day">${short}</span><span class="wk-track"></span><span class="wk-note">no data yet</span></div>`;
+      const a = leftPct(f.appear);
+      const o = f.out === null ? null : leftPct(f.out);
+      const on = o === null ? '' : `<span class="wk-on" style="left:${a}%;width:${Math.max(1.5, o - a)}%"></span><span class="wk-gone" style="left:${Math.max(o, a + 1.5)}%;right:0"></span>`;
+      const onNoOut = o === null ? `<span class="wk-on" style="left:${a}%;right:0"></span>` : '';
+      const note = f.out === null
+        ? `appears ~${days1(f.appear)} days before · none sold out early`
+        : `appears ~${days1(f.appear)} days before · gone ~${days1(f.out)} days before`;
+      return `<button type="button" class="wk-row${i === wkSel ? ' wk-sel' : ''}" data-wk="${i}"><span class="wk-day">${short}</span><span class="wk-track"><span class="wk-pre" style="width:${a}%"></span>${on}${onNoOut}</span><span class="wk-note">${note}</span></button>`;
+    }).join('');
+  }
+
+  function weekdaySentence(stats) {
+    const f = weekdayFigures(stats, wkDir, wkSel);
+    const name = WEEKDAYS[wkSel];
+    if (f.h24 === null) return `No ${name} ticket has been seen yet.`;
+    const first = `If you see a <strong>${name}</strong> ticket, <strong>${f.h24}% were gone within 24 hours</strong> (${f.h48}% within 48), typically after ${hoursText(f.medianHours)}.`;
+    return `${first}${f.n < THIN ? ' <span class="stat-thin">few dates, treat as a hint</span>' : ''} <span class="stat-n">Based on ${plural(f.n, 'date', 'dates')}.</span>`;
+  }
+
+  function weekdayShell(stats) {
+    const dirs = [['both', 'Both directions'], ['london-paris', ROUTE_NAMES['london-paris']], ['paris-london', ROUTE_NAMES['paris-london']]];
+    return `<h2 class="section-title">When tickets appear and run out</h2>
+      <div class="wk-dirs" id="wk-dirs">${dirs.map(([id, label]) => `<button type="button" class="wk-dir${id === wkDir ? ' wk-sel' : ''}" data-dir="${id}">${esc(label)}</button>`).join('')}</div>
+      <div class="event-card"><div class="event-main">
+        <div class="wk-legend"><span><i class="wk-key wk-key-on"></i>on sale</span><span><i class="wk-key wk-key-gone"></i>nothing left</span><span><i class="wk-key wk-key-pre"></i>not on sale yet</span></div>
+        <div id="wk-rows">${weekdayRowsHtml(stats)}</div>
+        <div class="wk-axis"><span>11</span><span>8</span><span>5</span><span>2</span><span>travel day</span></div>
+        <p class="hint">Days before the travel day, averages. Tap a day for the odds.</p>
+        <p class="stat-line" id="wk-sentence">${weekdaySentence(stats)}</p>
+      </div></div>`;
+  }
+
+  // Wires the direction buttons and weekday rows. Called after the page is inserted.
+  function bindWeekday(stats) {
+    const doc = typeof document !== 'undefined' ? document : null;
+    if (!doc) return;
+    const rows = doc.getElementById('wk-rows');
+    const dirs = doc.getElementById('wk-dirs');
+    if (!rows || !dirs) return;
+    const redraw = () => {
+      rows.innerHTML = weekdayRowsHtml(stats);
+      doc.getElementById('wk-sentence').innerHTML = weekdaySentence(stats);
+      for (const b of dirs.querySelectorAll('.wk-dir')) b.classList.toggle('wk-sel', b.dataset.dir === wkDir);
+    };
+    dirs.addEventListener('click', (e) => {
+      const b = e.target.closest('.wk-dir');
+      if (!b) return;
+      wkDir = b.dataset.dir;
+      redraw();
+    });
+    rows.addEventListener('click', (e) => {
+      const b = e.target.closest('.wk-row[data-wk]');
+      if (!b) return;
+      wkSel = Number(b.dataset.wk);
+      redraw();
+    });
   }
 
   function html(stats) {
@@ -560,6 +750,7 @@
     out.push(`<p class="subtitle">Collecting since ${stats.since ? esc(londonFmt({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms(stats.since)))) : 'not yet'} · ${stats.daysCollected} days · ${plural(stats.events, 'change', 'changes')} logged · ${stats.gapHours} hours Snap did not answer</p>`);
     for (const n of notes) out.push(`<p class="form-msg error">${esc(n)}</p>`);
     out.push(quickHtml(stats));
+    out.push(weekdayShell(stats));
     out.push(estimateShell());
     out.push('<h2 class="section-title">Full detail</h2><p class="hint">Cheapest price per day, checked every hour. Every figure shows how many days it is based on; a few weeks is a small sample, and one month before Christmas may not match the rest of the year.</p>');
     out.push(compareHtml(stats));
@@ -567,7 +758,7 @@
     return out.join('');
   }
 
-  const api = { analyse, html, estimate, estimateHtml, compare, confidenceFor, median, mode, ROUTE_NAMES, THIN, MIN_FOR_ESTIMATE };
+  const api = { analyse, html, bindWeekday, weekdayFigures, secondFigures, estimate, estimateHtml, compare, confidenceFor, median, mode, ROUTE_NAMES, THIN, MIN_FOR_ESTIMATE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SnapStats = api;
 })(typeof window !== 'undefined' ? window : globalThis);

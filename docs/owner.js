@@ -683,6 +683,11 @@
     show();
   }
 
+  // The weekday chart's direction buttons and day rows. Its state lives in stats.js.
+  function bindWeekdayChart(stats) {
+    if (root.SnapStats && root.SnapStats.bindWeekday) root.SnapStats.bindWeekday(stats);
+  }
+
   async function refreshStats() {
     const msg = $('stats-msg');
     try {
@@ -699,6 +704,7 @@
       // Don't redraw under your finger while the date box is open.
       if (!(document.activeElement && document.activeElement.id === 'est-date')) {
         $('stats-body').innerHTML = root.SnapStats.html(stats);
+        bindWeekdayChart(stats);
         bindEstimate(stats);
       }
       msg.textContent = '';
