@@ -530,28 +530,28 @@
       {
         "label": "Mark Leckey: The Saturated Sensorium",
         "state": "sold_out",
-        "lastChecked": "2026-12-02T22:01:08.214Z",
+        "lastChecked": "2026-12-02T22:06:09.839Z",
         "lastChanged": "2026-11-27T02:46:00.938Z",
         "snippet": "Mark Leckey: The Saturated Sensorium Sold out"
       },
       {
         "label": "Donna Leake presents Music Made for HiFi",
         "state": "sold_out",
-        "lastChecked": "2026-12-02T22:01:08.214Z",
+        "lastChecked": "2026-12-02T22:06:09.839Z",
         "lastChanged": "2026-11-27T02:46:00.938Z",
         "snippet": "Donna Leake presents Music Made for HiFi Sold out Music Made for HiFi explores recordings made to be heard on serious sound systems, moving unpredictably throug"
       },
       {
         "label": "Viktor Orri Árnason & Yair Elazar Glotman: Variations In Void",
         "state": "sold_out",
-        "lastChecked": "2026-12-02T22:01:08.214Z",
+        "lastChecked": "2026-12-02T22:06:09.839Z",
         "lastChanged": "2026-11-27T02:46:00.938Z",
         "snippet": "Viktor Orri Árnason & Yair Elazar Glotman: Variations In Void Sold out Viktor Orri Árnason and Yair Elazar Glotman present Variations In Void, a new collaborati"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2026-12-02T22:01:08.214Z",
+      "lastChecked": "2026-12-02T22:06:09.839Z",
       "lastChanged": "2026-12-02T20:34:15.993Z",
       "lastError": null,
       "snippet": "3 performances checked"
@@ -609,35 +609,35 @@
       {
         "label": "\"Wuthering Heights\" + ScreenTalk",
         "state": "unknown",
-        "lastChecked": "2026-12-02T22:01:08.527Z",
+        "lastChecked": "2026-12-02T22:06:10.170Z",
         "lastChanged": "2026-11-28T16:49:27.329Z",
         "snippet": "Thu 3 Dec 2026, 18:20 · https://www.barbican.org.uk/whats-on/2026/event/wuthering-heights-screentalk"
       },
       {
         "label": "All of a Sudden + ScreenTalk with actor Virginie Efira",
         "state": "unknown",
-        "lastChecked": "2026-12-02T22:01:08.527Z",
+        "lastChecked": "2026-12-02T22:06:10.170Z",
         "lastChanged": "2026-11-28T16:49:27.329Z",
         "snippet": "Sat 5 Dec 2026, 18:40 · https://www.barbican.org.uk/whats-on/2026/event/all-of-a-sudden-screentalk-with-actor-virginie-efira"
       },
       {
         "label": "ScreenTalk: Club Kid + ScreenTalk with Jordan Firstman",
         "state": "unknown",
-        "lastChecked": "2026-12-02T22:01:08.527Z",
+        "lastChecked": "2026-12-02T22:06:10.170Z",
         "lastChanged": "2026-12-02T07:01:15.256Z",
         "snippet": "Tue 8 Dec 2026, 18:10 · https://www.barbican.org.uk/whats-on/2026/event/screentalk-club-kid-screentalk-with-jordan-firstman"
       },
       {
         "label": "Dune + ScreenTalk with Hans Zimmer",
         "state": "unknown",
-        "lastChecked": "2026-12-02T22:01:08.527Z",
+        "lastChecked": "2026-12-02T22:06:10.170Z",
         "lastChanged": "2026-11-28T16:49:27.329Z",
         "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-02T22:01:08.527Z",
+      "lastChecked": "2026-12-02T22:06:10.170Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "4 performances checked"
@@ -752,7 +752,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-02T22:01:09.139Z",
+      "lastChecked": "2026-12-02T22:06:10.681Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
