@@ -530,21 +530,21 @@
       {
         "label": "Mark Leckey: The Saturated Sensorium",
         "state": "sold_out",
-        "lastChecked": "2026-12-06T16:21:03.771Z",
+        "lastChecked": "2026-12-06T16:26:36.649Z",
         "lastChanged": "2026-12-04T19:21:06.870Z",
         "snippet": "Mark Leckey: The Saturated Sensorium Sold out"
       },
       {
         "label": "Donna Leake presents Music Made for HiFi",
         "state": "sold_out",
-        "lastChecked": "2026-12-06T16:21:03.771Z",
+        "lastChecked": "2026-12-06T16:26:36.649Z",
         "lastChanged": "2026-11-27T02:46:00.938Z",
         "snippet": "Donna Leake presents Music Made for HiFi Sold out Music Made for HiFi explores recordings made to be heard on serious sound systems, moving unpredictably throug"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2026-12-06T16:21:03.771Z",
+      "lastChecked": "2026-12-06T16:26:36.649Z",
       "lastChanged": "2026-12-04T19:21:06.870Z",
       "lastError": null,
       "snippet": "2 performances checked"
@@ -602,21 +602,21 @@
       {
         "label": "ScreenTalk: Club Kid + ScreenTalk with Jordan Firstman",
         "state": "unknown",
-        "lastChecked": "2026-12-06T16:21:04.031Z",
+        "lastChecked": "2026-12-06T16:26:36.925Z",
         "lastChanged": "2026-12-02T07:01:15.256Z",
         "snippet": "Tue 8 Dec 2026, 18:10 · https://www.barbican.org.uk/whats-on/2026/event/screentalk-club-kid-screentalk-with-jordan-firstman"
       },
       {
         "label": "Dune + ScreenTalk with Hans Zimmer",
         "state": "unknown",
-        "lastChecked": "2026-12-06T16:21:04.031Z",
+        "lastChecked": "2026-12-06T16:26:36.925Z",
         "lastChanged": "2026-11-28T16:49:27.329Z",
         "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-06T16:21:04.031Z",
+      "lastChecked": "2026-12-06T16:26:36.925Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "2 performances checked"
@@ -731,7 +731,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-06T16:21:04.602Z",
+      "lastChecked": "2026-12-06T16:26:37.315Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
