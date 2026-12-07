@@ -530,21 +530,21 @@
       {
         "label": "Mark Leckey: The Saturated Sensorium",
         "state": "sold_out",
-        "lastChecked": "2026-12-07T15:54:45.670Z",
+        "lastChecked": "2026-12-07T15:56:17.107Z",
         "lastChanged": "2026-12-04T19:21:06.870Z",
         "snippet": "Mark Leckey: The Saturated Sensorium Sold out"
       },
       {
         "label": "Donna Leake presents Music Made for HiFi",
         "state": "available",
-        "lastChecked": "2026-12-07T15:54:45.670Z",
+        "lastChecked": "2026-12-07T15:56:17.107Z",
         "lastChanged": "2026-12-07T13:01:25.213Z",
         "snippet": "Donna Leake presents Music Made for HiFi Music Made for HiFi explores recordings made to be heard on serious sound systems, moving unpredictably through jazz, f"
       }
     ],
     "status": {
       "state": "available",
-      "lastChecked": "2026-12-07T15:54:45.670Z",
+      "lastChecked": "2026-12-07T15:56:17.107Z",
       "lastChanged": "2026-12-07T13:01:25.213Z",
       "lastError": null,
       "snippet": "Donna Leake presents Music Made for HiFi: Donna Leake presents Music Made for HiFi Music Made for HiFi explores recordings made to be heard on serious sound systems, moving unpredictably through jazz, f"
@@ -602,21 +602,21 @@
       {
         "label": "ScreenTalk: Club Kid + ScreenTalk with Jordan Firstman",
         "state": "unknown",
-        "lastChecked": "2026-12-07T15:54:46.230Z",
+        "lastChecked": "2026-12-07T15:56:17.404Z",
         "lastChanged": "2026-12-02T07:01:15.256Z",
         "snippet": "Tue 8 Dec 2026, 18:10 · https://www.barbican.org.uk/whats-on/2026/event/screentalk-club-kid-screentalk-with-jordan-firstman"
       },
       {
         "label": "Dune + ScreenTalk with Hans Zimmer",
         "state": "unknown",
-        "lastChecked": "2026-12-07T15:54:46.230Z",
+        "lastChecked": "2026-12-07T15:56:17.404Z",
         "lastChanged": "2026-11-28T16:49:27.329Z",
         "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-07T15:54:46.230Z",
+      "lastChecked": "2026-12-07T15:56:17.404Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "2 performances checked"
@@ -731,7 +731,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-07T15:54:46.629Z",
+      "lastChecked": "2026-12-07T15:56:18.046Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
