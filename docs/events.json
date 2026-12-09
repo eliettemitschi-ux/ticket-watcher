@@ -530,14 +530,14 @@
       {
         "label": "Tue 15",
         "state": "sold_out",
-        "lastChecked": "2026-12-09T01:26:08.392Z",
+        "lastChecked": "2026-12-09T01:31:12.444Z",
         "lastChanged": "2026-12-08T21:01:09.242Z",
         "snippet": "Date Service Details Payment Review December 2026 MON TUE WED THU FRI SAT SUN 1 Tuesday, December 1, 2026 2 Wednesday, December 2, 2026 3 Thursday, December 3, "
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2026-12-09T01:26:08.392Z",
+      "lastChecked": "2026-12-09T01:31:12.444Z",
       "lastChanged": "2026-12-08T19:01:58.259Z",
       "lastError": null,
       "snippet": "Date Service Details Payment Review December 2026 MON TUE WED THU FRI SAT SUN 1 Tuesday, December 1, 2026 2 Wednesday, December 2, 2026 3 Thursday, December 3, "
@@ -599,14 +599,14 @@
       {
         "label": "Dune + ScreenTalk with Hans Zimmer",
         "state": "unknown",
-        "lastChecked": "2026-12-09T01:26:08.846Z",
+        "lastChecked": "2026-12-09T01:31:12.617Z",
         "lastChanged": "2026-11-28T16:49:27.329Z",
         "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-09T01:26:08.846Z",
+      "lastChecked": "2026-12-09T01:31:12.617Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
@@ -721,7 +721,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-09T01:26:09.316Z",
+      "lastChecked": "2026-12-09T01:31:12.995Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
