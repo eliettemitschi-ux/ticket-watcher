@@ -530,14 +530,14 @@
       {
         "label": "OJAS Listening Room (all 6 sessions)",
         "state": "sold_out",
-        "lastChecked": "2026-12-12T17:01:28.318Z",
+        "lastChecked": "2026-12-12T17:06:26.737Z",
         "lastChanged": "2026-12-11T14:01:21.869Z",
         "snippet": "Date Service Details Payment Review Sold out Please check back later or contact us. Next Choose a time to continue. Devon Tu"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2026-12-12T17:01:28.318Z",
+      "lastChecked": "2026-12-12T17:06:26.737Z",
       "lastChanged": "2026-12-08T19:01:58.259Z",
       "lastError": null,
       "snippet": "Date Service Details Payment Review Sold out Please check back later or contact us. Next Choose a time to continue. Devon Tu"
@@ -606,7 +606,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-12T17:01:28.678Z",
+      "lastChecked": "2026-12-12T17:06:27.092Z",
       "lastChanged": null,
       "lastError": "no upcoming events found on the series page",
       "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
@@ -721,7 +721,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-12T17:01:29.107Z",
+      "lastChecked": "2026-12-12T17:06:27.739Z",
       "lastChanged": null,
       "lastError": "HTTP 403 fetching the calendar page",
       "snippet": "8 performances checked"
