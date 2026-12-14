@@ -530,21 +530,21 @@
       {
         "label": "Jonny Trunk presents A Who Sampled Special",
         "state": "available",
-        "lastChecked": "2026-12-14T17:56:22.838Z",
+        "lastChecked": "2026-12-14T18:01:24.255Z",
         "lastChanged": "2026-12-13T18:31:38.339Z",
         "snippet": "Jonny Trunk presents A Who Sampled Special Jonny Trunk presents a Who Sampled Special, digging into the classic LPs, hidden breaks and unlikely source material "
       },
       {
         "label": "Donna Leake presents Music Made for HiFi",
         "state": "sold_out",
-        "lastChecked": "2026-12-14T17:56:22.838Z",
+        "lastChecked": "2026-12-14T18:01:24.255Z",
         "lastChanged": "2026-12-14T17:39:50.142Z",
         "snippet": "Donna Leake presents Music Made for HiFi Sold out Music Made for HiFi explores recordings made to be heard on serious sound systems, moving unpredictably throug"
       }
     ],
     "status": {
       "state": "available",
-      "lastChecked": "2026-12-14T17:56:22.838Z",
+      "lastChecked": "2026-12-14T18:01:24.255Z",
       "lastChanged": "2026-12-14T17:39:50.142Z",
       "lastError": null,
       "snippet": "Jonny Trunk presents A Who Sampled Special: Jonny Trunk presents A Who Sampled Special Jonny Trunk presents a Who Sampled Special, digging into the classic LPs, hidden breaks and unlikely source material "
@@ -617,7 +617,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-14T17:56:23.357Z",
+      "lastChecked": "2026-12-14T18:01:24.543Z",
       "lastChanged": null,
       "lastError": "no upcoming events found on the series page",
       "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
@@ -732,7 +732,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-14T17:56:23.809Z",
+      "lastChecked": "2026-12-14T18:01:25.140Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
