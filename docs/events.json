@@ -810,5 +810,39 @@
       "lastError": null,
       "snippet": "Members-only presale -- not yet open to the public"
     }
+  },
+  {
+    "id": "946c644e",
+    "name": "Spiritland & Living Voice: A Night of Deep Listening (Mon 5 Apr 2027)",
+    "venue": "Barbican",
+    "url": "https://www.barbican.org.uk/whats-on/2027/event/spiritland-living-voice-present-a-night-of-deep-listening-1",
+    "recipe": {
+      "mode": "html-instances",
+      "venue": "barbican",
+      "instancesUrl": "https://www.barbican.org.uk/node/229557/instances"
+    },
+    "ntfyTopic": null,
+    "timeFilter": null,
+    "maxPrice": null,
+    "excludeFromMain": false,
+    "archived": false,
+    "archivedAt": null,
+    "addedAt": "2026-12-16T11:48:13.813Z",
+    "performances": [
+      {
+        "label": "5 Apr 2027, 7pm",
+        "state": "pending",
+        "lastChecked": "2026-12-16T11:48:13.814Z",
+        "lastChanged": "2026-12-16T11:48:13.814Z",
+        "snippet": "Members-only presale -- not yet open to the public"
+      }
+    ],
+    "status": {
+      "state": "pending",
+      "lastChecked": "2026-12-16T11:48:13.814Z",
+      "lastChanged": null,
+      "lastError": null,
+      "snippet": "Members-only presale -- not yet open to the public"
+    }
   }
 ]
