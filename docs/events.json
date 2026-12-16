@@ -776,5 +776,39 @@
         "baseline": true
       }
     ]
+  },
+  {
+    "id": "cdfcd457",
+    "name": "Spiritland & Living Voice: A Night of Deep Listening (Mon 1 Mar 2027)",
+    "venue": "Barbican",
+    "url": "https://www.barbican.org.uk/whats-on/2027/event/spiritland-living-voice-present-a-night-of-deep-listening-0",
+    "recipe": {
+      "mode": "html-instances",
+      "venue": "barbican",
+      "instancesUrl": "https://www.barbican.org.uk/node/229497/instances"
+    },
+    "ntfyTopic": null,
+    "timeFilter": null,
+    "maxPrice": null,
+    "excludeFromMain": false,
+    "archived": false,
+    "archivedAt": null,
+    "addedAt": "2026-12-16T11:47:43.208Z",
+    "performances": [
+      {
+        "label": "1 Mar 2027, 7pm",
+        "state": "pending",
+        "lastChecked": "2026-12-16T11:47:43.208Z",
+        "lastChanged": "2026-12-16T11:47:43.208Z",
+        "snippet": "Members-only presale -- not yet open to the public"
+      }
+    ],
+    "status": {
+      "state": "pending",
+      "lastChecked": "2026-12-16T11:47:43.208Z",
+      "lastChanged": null,
+      "lastError": null,
+      "snippet": "Members-only presale -- not yet open to the public"
+    }
   }
 ]
