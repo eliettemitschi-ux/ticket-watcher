@@ -530,14 +530,14 @@
       {
         "label": "OJAS Listening Room (all 6 sessions)",
         "state": "unknown",
-        "lastChecked": "2026-12-16T10:06:56.006Z",
+        "lastChecked": "2026-12-16T10:11:50.600Z",
         "lastChanged": "2026-12-16T09:31:58.051Z",
         "snippet": "Date Service Details Payment Review December 2026 MON TUE WED THU FRI SAT SUN 1 Tuesday, December 1, 2026 2 Wednesday, December 2, 2026 3 Thursday, December 3, "
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-16T10:06:56.006Z",
+      "lastChecked": "2026-12-16T10:11:50.600Z",
       "lastChanged": "2026-12-14T17:39:50.142Z",
       "lastError": null,
       "snippet": "Date Service Details Payment Review December 2026 MON TUE WED THU FRI SAT SUN 1 Tuesday, December 1, 2026 2 Wednesday, December 2, 2026 3 Thursday, December 3, "
@@ -614,7 +614,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-16T10:06:56.742Z",
+      "lastChecked": "2026-12-16T10:11:51.185Z",
       "lastChanged": null,
       "lastError": "no upcoming events found on the series page",
       "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
@@ -729,7 +729,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-16T10:06:57.134Z",
+      "lastChecked": "2026-12-16T10:11:51.739Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
