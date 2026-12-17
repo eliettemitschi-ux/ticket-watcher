@@ -530,14 +530,14 @@
       {
         "label": "OJAS Listening Room (all 6 sessions)",
         "state": "unknown",
-        "lastChecked": "2026-12-17T09:56:59.835Z",
+        "lastChecked": "2026-12-17T10:01:55.351Z",
         "lastChanged": "2026-12-16T09:31:58.051Z",
         "snippet": "Date Service Details Payment Review December 2026 MON TUE WED THU FRI SAT SUN 1 Tuesday, December 1, 2026 2 Wednesday, December 2, 2026 3 Thursday, December 3, "
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-17T09:56:59.835Z",
+      "lastChecked": "2026-12-17T10:01:55.351Z",
       "lastChanged": "2026-12-14T17:39:50.142Z",
       "lastError": null,
       "snippet": "Date Service Details Payment Review December 2026 MON TUE WED THU FRI SAT SUN 1 Tuesday, December 1, 2026 2 Wednesday, December 2, 2026 3 Thursday, December 3, "
@@ -614,7 +614,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-17T09:57:00.035Z",
+      "lastChecked": "2026-12-17T10:01:55.725Z",
       "lastChanged": null,
       "lastError": "no upcoming events found on the series page",
       "snippet": "Thu 10 Dec 2026, 18:30 · https://www.barbican.org.uk/whats-on/2026/event/dune-screentalk-with-hans-zimmer"
@@ -729,7 +729,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-17T09:57:00.403Z",
+      "lastChecked": "2026-12-17T10:01:56.259Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
@@ -797,18 +797,18 @@
     "performances": [
       {
         "label": "1 Mar 2027, 7pm",
-        "state": "pending",
-        "lastChecked": "2026-12-17T09:57:01.054Z",
-        "lastChanged": "2026-12-16T11:47:43.208Z",
-        "snippet": "Members-only presale -- not yet open to the public"
+        "state": "available",
+        "lastChecked": "2026-12-17T10:01:56.586Z",
+        "lastChanged": "2026-12-17T10:01:56.586Z",
+        "snippet": "Not marked sold out"
       }
     ],
     "status": {
-      "state": "pending",
-      "lastChecked": "2026-12-17T09:57:01.054Z",
-      "lastChanged": null,
+      "state": "available",
+      "lastChecked": "2026-12-17T10:01:56.586Z",
+      "lastChanged": "2026-12-17T10:01:56.586Z",
       "lastError": null,
-      "snippet": "Members-only presale -- not yet open to the public"
+      "snippet": "1 Mar 2027, 7pm: Not marked sold out"
     }
   },
   {
@@ -831,18 +831,18 @@
     "performances": [
       {
         "label": "5 Apr 2027, 7pm",
-        "state": "pending",
-        "lastChecked": "2026-12-17T09:57:01.719Z",
-        "lastChanged": "2026-12-16T11:48:13.814Z",
-        "snippet": "Members-only presale -- not yet open to the public"
+        "state": "available",
+        "lastChecked": "2026-12-17T10:01:57.223Z",
+        "lastChanged": "2026-12-17T10:01:57.223Z",
+        "snippet": "Not marked sold out"
       }
     ],
     "status": {
-      "state": "pending",
-      "lastChecked": "2026-12-17T09:57:01.719Z",
-      "lastChanged": null,
+      "state": "available",
+      "lastChecked": "2026-12-17T10:01:57.223Z",
+      "lastChanged": "2026-12-17T10:01:57.223Z",
       "lastError": null,
-      "snippet": "Members-only presale -- not yet open to the public"
+      "snippet": "5 Apr 2027, 7pm: Not marked sold out"
     }
   }
 ]
