@@ -848,5 +848,32 @@
       "lastError": null,
       "snippet": "5 Apr 2027, 7pm: Not marked sold out"
     }
+  },
+  {
+    "id": "08e06fc4",
+    "name": "Bourse de Commerce: free tickets Sat 2 Jan, 5pm onward",
+    "venue": "Bourse de Commerce, Paris",
+    "url": "https://billetterie.pinaultcollection.com/selection/timeslotpass?productId=10230004628913&date=02.01.2027",
+    "recipe": {
+      "mode": "secutix-timeslots",
+      "slotsUrl": "https://billetterie.pinaultcollection.com/selection/timeslotpass?productId=10230004628913&date=02.01.2027",
+      "minTime": "17:00",
+      "freeOnly": true
+    },
+    "ntfyTopic": null,
+    "timeFilter": null,
+    "maxPrice": null,
+    "excludeFromMain": false,
+    "archived": false,
+    "archivedAt": null,
+    "addedAt": "2026-12-18T19:00:15.501Z",
+    "performances": [],
+    "status": {
+      "state": "unknown",
+      "lastChecked": null,
+      "lastChanged": null,
+      "lastError": null,
+      "snippet": null
+    }
   }
 ]

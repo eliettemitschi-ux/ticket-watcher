@@ -20,10 +20,11 @@ const { checkTodaytix } = require('./todaytixChecker');
 const { checkTiquo, isTiquoUrl } = require('./tiquoChecker');
 const { checkBarbicanSeries } = require('./barbicanSeriesChecker');
 const { checkShopifyCalendar } = require('./shopifyCalendarChecker');
+const { checkSecutixTimeslots } = require('./secutixTimeslotChecker');
 
 // Recipe modes that read a plain HTTP API and so don't need a browser launched
 // for them (callers retry with a browser only if the API check itself errors).
-const BROWSERLESS_MODES = new Set(['api', 'html-instances', 'sohoplace-api', 'royal-court-api', 'todaytix-page', 'barbican-series', 'shopify-calendar']);
+const BROWSERLESS_MODES = new Set(['api', 'html-instances', 'sohoplace-api', 'royal-court-api', 'todaytix-page', 'barbican-series', 'shopify-calendar', 'secutix-timeslots']);
 
 function wrapSingle(result, label) {
   if (result.state === 'error') return result;
@@ -85,6 +86,11 @@ async function checkEvent(event, opts = {}) {
     const fallback = await checkRender(event.url, opts.browser, event.name);
     if (fallback.state === 'error') return fallback;
     return fallback.map((p) => ({ ...p, note: `royal-court-api recipe failed (${result.error}), used render fallback` }));
+  }
+
+  if (recipe.mode === 'secutix-timeslots') {
+    // One day's time slots on a Secutix shop. No render fallback: the page text says nothing useful.
+    return checkSecutixTimeslots(recipe);
   }
 
   if (recipe.mode === 'shopify-calendar') {
