@@ -470,7 +470,7 @@
     const nav = document.createElement('nav');
     nav.id = 'owner-tabs';
     nav.className = 'owner-tabs';
-    nav.innerHTML = '<button type="button" data-tab="watchlist" class="active">Watchlist</button><button type="button" data-tab="scanner">Scanner</button><button type="button" data-tab="trains">Trains</button><button type="button" data-tab="stats">Stats</button>';
+    nav.innerHTML = '<button type="button" data-tab="watchlist" class="active">Watchlist</button><button type="button" data-tab="scanner">Scanner</button><button type="button" data-tab="trains">Trains</button><button type="button" data-tab="flights">Flights</button><button type="button" data-tab="stats">Stats</button>';
     document.querySelector('header').insertAdjacentElement('afterend', nav);
 
     const section = document.createElement('section');
@@ -532,6 +532,13 @@
       <p class="form-msg" id="stats-msg" role="status" aria-live="polite"></p>
       <div id="stats-body"><div class="empty-state">Loading…</div></div>`;
     trains.insertAdjacentElement('afterend', stats);
+
+    const flights = document.createElement('section');
+    flights.id = 'owner-flights';
+    flights.className = 'owner-view';
+    flights.hidden = true;
+    flights.innerHTML = '<div id="flights-body"><div class="empty-state">Loading…</div></div>';
+    trains.insertAdjacentElement('afterend', flights);
     trains.addEventListener('click', onTrainsClick);
     trains.addEventListener('input', (e) => { if (e.target.id === 'trip-channel') renderChannelHint(); });
     trains.addEventListener('change', (e) => { if (e.target.id === 'trip-from') fillTripSelects(); });
@@ -568,6 +575,7 @@
     document.querySelectorAll('#owner-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
     $('owner-view').hidden = name !== 'scanner';
     $('owner-trains').hidden = name !== 'trains';
+    $('owner-flights').hidden = name !== 'flights';
     $('owner-stats').hidden = name !== 'stats';
     const note = document.querySelector('.golden-note');
     const main = document.querySelector('main');
@@ -575,6 +583,7 @@
     if (main) main.hidden = ownerTab;
     if (name === 'scanner') refresh();
     if (name === 'trains') refreshTrains();
+    if (name === 'flights') refreshFlights();
     if (name === 'stats') refreshStats();
   }
 
@@ -848,6 +857,31 @@
   }
 
 
+  // --- The Flights tab ------------------------------------------------------
+  // The page and its logic are in flights.js, loaded the first time this tab opens.
+  // The watches live in flight-watches.json in the private repo; a scheduled job writes
+  // flight-state.json and flight-history.json beside it.
+
+  function loadFlightsScript() {
+    if (root.FlightWatch) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = './flights.js';
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("couldn't load the flights code"));
+      document.head.appendChild(script);
+    });
+  }
+
+  async function refreshFlights() {
+    try {
+      await loadFlightsScript();
+      await root.FlightWatch.mount($('flights-body'), { read: readJsonFile, write: writeJsonFile });
+    } catch (err) {
+      $('flights-body').innerHTML = `<div class="empty-state">Couldn't load the Flights tab (${escapeHtml(err.message)}).</div>`;
+    }
+  }
+
   function lock() {
     setToken(null);
     if (timer) clearInterval(timer);
@@ -866,6 +900,7 @@
     timer = setInterval(() => {
       if (!$('owner-view').hidden) refresh();
       if (!$('owner-trains').hidden) refreshTrains();
+      if (!$('owner-flights').hidden) refreshFlights();
       if (!$('owner-stats').hidden) refreshStats();
     }, REFRESH_MS);
     showTab('scanner');

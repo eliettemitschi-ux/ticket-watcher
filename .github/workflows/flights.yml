@@ -1,0 +1,65 @@
+name: Flight prices
+
+# Looks up the prices for every watch on the owner's Flights tab and alerts when a flight fits
+# every limit (price, total journey time, direct only). Prices come from Google Flights through
+# SerpApi (SERPAPI_KEY). The watches, the latest results and the price history live in the PRIVATE
+# repo, reached with the same deploy key as the scanner, and nothing from them is written here.
+# GitHub's own schedule can run a little late; each date is checked about every 90 minutes at most.
+
+on:
+  schedule:
+    # 06:17 to 22:17 UTC, every 2 hours: 9 runs a day.
+    - cron: '17 6-22/2 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Check everything now, ignoring the pacing (uses searches)'
+        required: false
+        default: 'false'
+
+concurrency:
+  group: flight-prices
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  flights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      NTFY_TOPIC: ${{ vars.NTFY_TOPIC }}
+      NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+      FLIGHTS_FORCE: ${{ inputs.force == 'true' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check out the private data
+        uses: actions/checkout@v4
+        with:
+          repository: eliettemitschi-ux/ticket-watcher-private
+          ssh-key: ${{ secrets.SCANNER_DEPLOY_KEY }}
+          path: private-data
+
+      - name: Look up flight prices
+        run: node scripts/run-flights.js private-data
+
+      - name: Save the results to the private repo
+        working-directory: private-data
+        run: |
+          git config user.name "ticket-watcher-bot"
+          git config user.email "actions@users.noreply.github.com"
+          for f in flight-state.json flight-history.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          git diff --cached --quiet && exit 0
+          git commit -m "flights"
+          git pull --rebase origin main
+          git push origin HEAD:main

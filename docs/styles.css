@@ -527,3 +527,10 @@ input:focus { outline: none; border-color: var(--accent); }
 .rk-pct { text-align: right; color: var(--muted); font-size: 0.8rem; }
 .rk-price { text-align: right; font-weight: 600; }
 .rk-best { color: var(--available); }
+
+/* Owner page: Flights tab */
+.fl-edit { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 10px 0; font-size: 0.8rem; color: var(--muted); }
+.fl-edit label { display: flex; flex-direction: column; gap: 4px; }
+.fl-num { width: 7rem; }
+.fl-edit .fl-check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); }
+.fl-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }

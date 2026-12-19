@@ -68,7 +68,7 @@ async function until(fn, ms = 8000) {
 
 // Fake GitHub: private repo contents + a log of every request.
 function fakeGitHub() {
-  const gh = { store: null, sha: 0, puts: [], requests: [], rejectAll: false, trips: null, tripPuts: [], snapState: null, history: null };
+  const gh = { store: null, sha: 0, puts: [], requests: [], rejectAll: false, trips: null, tripPuts: [], snapState: null, history: null, flights: {}, flightPuts: [] };
   gh.handler = async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -114,6 +114,21 @@ function fakeGitHub() {
       gh.trips = Buffer.from(body.content, 'base64').toString('utf8');
       gh.tripPuts.push({ saved: JSON.parse(gh.trips), sentSha: body.sha || null });
       return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ content: { sha: `t${gh.tripPuts.length}` } }) });
+    }
+    // The flight files (watches, state, history): kept in memory, saved with a new version each time.
+    const fm = /^\/contents\/(flight-[a-z-]+\.json)$/.exec(p);
+    if (fm && req.method() === 'GET') {
+      const f = gh.flights[fm[1]];
+      if (!f) return route.fulfill({ status: 404, headers: cors, body: '{"message":"Not Found"}' });
+      return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ sha: f.sha, content: Buffer.from(f.text).toString('base64') }) });
+    }
+    if (fm && req.method() === 'PUT') {
+      const body = JSON.parse(req.postData());
+      const text = Buffer.from(body.content, 'base64').toString('utf8');
+      const sha = `f${gh.flightPuts.length + 1}`;
+      gh.flights[fm[1]] = { text, sha };
+      gh.flightPuts.push({ name: fm[1], saved: JSON.parse(text), sentSha: body.sha || null });
+      return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ content: { sha } }) });
     }
     return route.fulfill({ status: 404, headers: cors, body: '{}' });
   };
@@ -225,7 +240,36 @@ function fakeGitHub() {
   // 5. Persistence: a reload keeps the device unlocked and shows the saved ticks.
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.waitForSelector('#owner-tabs');
-  check('reload: the tabs are back without unlocking again', await page.locator('#owner-tabs button').count(), 4);
+  check('reload: the tabs are back without unlocking again', await page.locator('#owner-tabs button').count(), 5);
+
+  // The Flights tab opens and draws its form (the fake GitHub has no flight files yet).
+  await page.click('#owner-tabs button[data-tab="flights"]');
+  await page.waitForSelector('#owner-flights:not([hidden]) #fl-add');
+  check('flights: the tab opens with its form and an empty list', [await page.locator('#owner-flights h2').first().textContent(), (await page.locator('#fl-list').textContent()).includes('No flights watched')], ['Watch a flight', true]);
+  // Add a watch through the form: city codes expand, the dates and limits are saved, then it can be edited and removed.
+  const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const flDates = [inDays(40), inDays(41)];
+  await page.fill('#fl-from', 'lon');
+  await page.fill('#fl-to', 'rec');
+  for (const d of flDates) { await page.fill('#fl-date', d); await page.click('#fl-add-date'); }
+  await page.fill('#fl-price', '500');
+  await page.fill('#fl-hours', '20');
+  await page.click('#fl-add');
+  await until(async () => gh.flightPuts.length === 1);
+  const added = gh.flightPuts[0].saved.watches[0];
+  check('flights: the watch is saved with airports expanded, both dates and the limits', [added.from, added.to, added.fromLabel, added.toLabel, added.dates, added.maxPrice, added.maxHours, added.directOnly], ['LHR,LGW,STN,LTN,LCY', 'REC', 'London', 'Recife', flDates, 500, 20, false]);
+  await until(async () => (await page.locator('#fl-list .event-card').count()) === 1);
+  check('flights: the card names the route and says no check has run yet', [(await page.locator('#fl-list .event-card').textContent()).includes('London \u2192 Recife'), (await page.locator('#fl-list .event-card').textContent()).includes('Not checked yet')], [true, true]);
+  await page.fill('#fl-list [data-field="maxPrice"]', '450');
+  await page.check('#fl-list [data-field="directOnly"]');
+  await page.click('#fl-list [data-fl-save]');
+  await until(async () => gh.flightPuts.length === 2);
+  const edited = gh.flightPuts[1].saved.watches[0];
+  check('flights: new limits are saved on the same watch, quoting the version it read', [edited.id === added.id, edited.maxPrice, edited.directOnly, gh.flightPuts[1].sentSha], [true, 450, true, 'f1']);
+  check('flights: a watch with a bad date is refused with a message and nothing is written', await (async () => { await page.fill('#fl-from', 'zzzz'); await page.click('#fl-add'); return [(await page.locator('#fl-msg').textContent()).includes('From needs airport codes'), gh.flightPuts.length]; })(), [true, 2]);
+  await page.click('#fl-list [data-fl-remove]');
+  await until(async () => gh.flightPuts.length === 3);
+  check('flights: removing saves an empty list', [gh.flightPuts[2].saved.watches.length, await page.locator('#fl-list .event-card').count()], [0, 0]);
   await page.click('#owner-tabs button[data-tab="scanner"]');
   await page.waitForSelector('#owner-watching .event-card');
   check('reload: the saved tick is still in Watching', await watchingTitles(), ['Flagged Show', 'Plain Show']);
@@ -420,7 +464,7 @@ function fakeGitHub() {
   await mobile.fill('#owner-token-input', GOOD);
   await mobile.tap('#owner-token-save');
   await mobile.waitForSelector('#owner-view:not([hidden])');
-  check('touch: unlocking from the phone shows the scanner tab', await mobile.locator('#owner-tabs button').count(), 4);
+  check('touch: unlocking from the phone shows the scanner tab', await mobile.locator('#owner-tabs button').count(), 5);
 
   check('no script errors anywhere', pageErrors, []);
   await browser.close();
