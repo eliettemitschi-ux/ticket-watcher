@@ -104,9 +104,20 @@ async function job(state) {
   if (state) fs.writeFileSync(path.join(dir, 'flight-state.json'), JSON.stringify(state));
   return dir;
 }
-function fakeFetch(calls, left, price) {
-  return async (url) => {
+const apifyFlight = (price, mins) => ({ type: 'flight', price, currency: 'GBP', stops: 1, totalDurationMinutes: mins, departAt: '2027-02-06T07:30', legs: [{ from: 'LHR', to: 'MAD', airline: 'British Airways' }, { from: 'MAD', to: 'REC', airline: 'Iberia' }], layovers: [{ airport: 'MAD', durationMinutes: 65 }] });
+function fakeFetch(calls, left, price, apify = {}) {
+  return async (url, init) => {
     calls.push(String(url).replace(/api_key=[^&]+/, 'api_key=***'));
+    if (String(url).includes('api.apify.com/v2/users/me/limits')) {
+      if (apify.accountFails) return { status: 401, text: async () => '{}' };
+      return { status: 200, text: async () => JSON.stringify({ data: { limits: { maxMonthlyUsageUsd: 5 }, current: { monthlyUsageUsd: apify.usedUsd || 0 } } }) };
+    }
+    if (String(url).includes('run-sync-get-dataset-items')) {
+      calls.push(`apify input ${init.body}`);
+      if (apify.fails) return { status: 500, text: async () => '{"error":"boom"}' };
+      const items = [apifyFlight(apify.price || price, 735), { type: 'notice', notice: 'cheapest first' }];
+      return { status: 201, text: async () => JSON.stringify(items) };
+    }
     if (String(url).includes('account.json')) return { status: 200, text: async () => JSON.stringify({ plan_searches_left: left, this_month_usage: 250 - left, searches_per_month: 250 }) };
     const body = { best_flights: [{ price, total_duration: 735, flights: [leg('LHR', 'MAD', 'BA', 't'), leg('MAD', 'REC', 'Iberia', 't')], layovers: [{ id: 'MAD', duration: 65 }] }] };
     return { status: 200, text: async () => JSON.stringify(body) };
@@ -155,7 +166,7 @@ function fakeFetch(calls, left, price) {
   r = await runFlights({ dir, env: { SERPAPI_KEY: 'k' }, fetchImpl: fakeFetch(calls, 16, 517), nowMs: NOW, notify, log: quiet });
   assert.strictEqual(r.checked, 1);
   st = JSON.parse(fs.readFileSync(path.join(dir, 'flight-state.json'), 'utf8'));
-  assert.ok(st.serpapi.note.includes('Only 1 of 2'));
+  assert.ok(st.serpapi.note.includes('1 due check was left for later'));
   dir = await job();
   r = await runFlights({ dir, env: { SERPAPI_KEY: 'k' }, fetchImpl: fakeFetch([], 15, 517), nowMs: NOW, notify, log: quiet });
   assert.strictEqual(r.checked, 0);
@@ -171,6 +182,64 @@ function fakeFetch(calls, left, price) {
   assert.strictEqual(r.alerts, 0);
   r = await runFlights({ dir, env: { SERPAPI_KEY: 'k' }, fetchImpl: fakeFetch([], 198, 517), nowMs: NOW + 2 * 3600000, notify, log: quiet });
   assert.strictEqual(r.alerts, 2);
+
+  // --- Two sources: Apify (a second view of Google Flights) alongside SerpApi ---
+  const both = { SERPAPI_KEY: 'k', APIFY_TOKEN: 't' };
+  const sourcesOf = (dir0) => { const s = JSON.parse(fs.readFileSync(path.join(dir0, 'flight-state.json'), 'utf8')); return Object.values(s.watches.w1.dates).map((d) => d.source); };
+
+  // The source with the bigger share of its allowance goes first: Apify is untouched, SerpApi partly used.
+  dir = await job();
+  calls = [];
+  r = await runFlights({ dir, env: both, fetchImpl: fakeFetch(calls, 200, 517), nowMs: NOW, notify, log: quiet });
+  assert.deepStrictEqual(sourcesOf(dir), ['apify', 'apify']);
+  const input = JSON.parse(calls.find((c) => c.startsWith('apify input ')).slice('apify input '.length));
+  assert.deepStrictEqual([input.origin, input.destination, input.sortBy, input.maxResults, input.currency], ['LON', 'REC', 'price', 40, 'GBP']);
+  assert.ok(!calls.some((c) => c.includes('search.json')), 'SerpApi was not used');
+  st = JSON.parse(fs.readFileSync(path.join(dir, 'flight-state.json'), 'utf8'));
+  assert.strictEqual(st.apify.limitUsd, 5);
+  assert.ok(st.apify.leftUsd < 5 && st.apify.recent.length === 2, 'what was just spent is remembered, as Apify bills with a delay');
+  assert.strictEqual(st.watches.w1.dates['2027-02-04'].fit.airlines, 'British Airways + Iberia');
+
+  // Apify nearly used up: SerpApi takes over.
+  dir = await job();
+  r = await runFlights({ dir, env: both, fetchImpl: fakeFetch([], 200, 517, { usedUsd: 4.8 }), nowMs: NOW, notify, log: quiet });
+  assert.deepStrictEqual(sourcesOf(dir), ['serpapi', 'serpapi']);
+
+  // Apify fails: the same look is made with SerpApi instead, and nothing is lost.
+  dir = await job();
+  r = await runFlights({ dir, env: both, fetchImpl: fakeFetch([], 200, 517, { fails: true }), nowMs: NOW, notify, log: quiet });
+  assert.deepStrictEqual(sourcesOf(dir), ['serpapi', 'serpapi']);
+  assert.strictEqual(r.checked, 2);
+
+  // The Apify account cannot be read: SerpApi alone carries on.
+  dir = await job();
+  r = await runFlights({ dir, env: both, fetchImpl: fakeFetch([], 200, 517, { accountFails: true }), nowMs: NOW, notify, log: quiet });
+  assert.deepStrictEqual(sourcesOf(dir), ['serpapi', 'serpapi']);
+
+  // Only an Apify token: it works alone. A list of airports with no city code cannot be sent to Apify.
+  dir = await job();
+  r = await runFlights({ dir, env: { APIFY_TOKEN: 't' }, fetchImpl: fakeFetch([], 0, 517), nowMs: NOW, notify, log: quiet });
+  assert.deepStrictEqual(sourcesOf(dir), ['apify', 'apify']);
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-flights-'));
+  fs.writeFileSync(path.join(dir, 'flight-watches.json'), JSON.stringify({ watches: [{ ...watch, from: 'LHR,LGW', createdAt: iso(NOW - 3600000) }] }));
+  r = await runFlights({ dir, env: { APIFY_TOKEN: 't' }, fetchImpl: fakeFetch([], 0, 517), nowMs: NOW, notify, log: quiet });
+  assert.strictEqual(r.checked, 0, 'no source can serve it, so it waits');
+  r = await runFlights({ dir, env: both, fetchImpl: fakeFetch([], 200, 517), nowMs: NOW, notify, log: quiet });
+  assert.strictEqual(r.checked, 2);
+  assert.deepStrictEqual(sourcesOf(dir), ['serpapi', 'serpapi']);
+
+  // Both fail: the failure is recorded for the page, no alert is made and no price is invented.
+  dir = await job();
+  r = await runFlights({ dir, env: both, fetchImpl: async (url) => ({ status: String(url).includes('account') || String(url).includes('limits') ? 200 : 500, text: async () => (String(url).includes('limits') ? '{"data":{"limits":{"maxMonthlyUsageUsd":5},"current":{"monthlyUsageUsd":0}}}' : String(url).includes('account') ? '{"plan_searches_left":200,"this_month_usage":50,"searches_per_month":250}' : '{}') }), nowMs: NOW, notify, log: quiet });
+  st = JSON.parse(fs.readFileSync(path.join(dir, 'flight-state.json'), 'utf8'));
+  assert.ok(st.watches.w1.dates['2027-02-04'].lastError.includes('apify') && !st.watches.w1.dates['2027-02-04'].cheapest);
+
+  // Reading Apify's answer, and the city-code rule.
+  assert.deepStrictEqual(FW.parseApifyItems([apifyFlight(517, 735), { type: 'notice', notice: 'x' }, { type: 'flight', price: 0 }, null]).map((x) => [x.price, x.minutes, x.stops, x.airlines, x.route, x.layovers]), [[517, 735, 1, 'British Airways + Iberia', 'LHR>MAD MAD>REC', 'MAD 1h05']]);
+  assert.strictEqual(FW.apifyPlace('LHR,LGW,STN,LTN,LCY'), 'LON');
+  assert.strictEqual(FW.apifyPlace('rec'.toUpperCase()), 'REC');
+  assert.strictEqual(FW.apifyPlace('LHR,LGW'), null);
+  assert.ok(FW.statusLine({ updatedAt: iso(NOW), serpapi: { left: 200, limit: 250 }, apify: { leftUsd: 4.5, limitUsd: 5 } }, NOW).includes('Apify $4.50 of $5 credit left'));
 
   console.log('All flight watcher tests passed.');
 })().catch((e) => { console.error(e); process.exit(1); });

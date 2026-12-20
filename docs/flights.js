@@ -118,6 +118,33 @@
     return rows;
   }
 
+  /** The same flat records from the Apify "Google Flights Scraper" answer (rows with type "flight"). */
+  function parseApifyItems(items) {
+    const rows = [];
+    for (const f of Array.isArray(items) ? items : []) {
+      if (!f || f.type !== 'flight' || !(f.price > 0) || !(f.totalDurationMinutes > 0)) continue;
+      const legs = Array.isArray(f.legs) ? f.legs : [];
+      rows.push({
+        price: f.price,
+        minutes: f.totalDurationMinutes,
+        stops: Number.isInteger(f.stops) ? f.stops : Math.max(0, legs.length - 1),
+        airlines: [...new Set(legs.map((x) => x.airline).filter(Boolean))].join(' + ') || String(f.airline || ''),
+        route: legs.map((x) => `${x.from}>${x.to}`).join(' '),
+        layovers: (Array.isArray(f.layovers) ? f.layovers : []).map((x) => `${x.airport} ${fmtMinutes(x.durationMinutes)}`).join(', '),
+        departs: f.departAt ? String(f.departAt).replace('T', ' ') : null,
+      });
+    }
+    return rows;
+  }
+
+  /** What to send Apify for a list of airports: a city code that covers exactly them, a single airport, or null. */
+  function apifyPlace(csv) {
+    const codes = String(csv || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (codes.length === 1) return codes[0];
+    const key = Object.keys(ALIASES).find((k) => ALIASES[k].length === codes.length && ALIASES[k].every((c) => codes.includes(c)));
+    return key || null;
+  }
+
   const fits = (row, watch) => row.price <= watch.maxPrice && row.minutes <= watch.maxHours * 60 && (!watch.directOnly || row.stops === 0);
   const cheaper = (a, b) => (!b || a.price < b.price || (a.price === b.price && a.minutes < b.minutes) ? a : b);
 
@@ -200,7 +227,7 @@
     else body = '<span class="badge pending">No flights found</span>';
     const seen = seenRange(history, watch.id, date);
     const sub = [
-      st && st.checkedAt ? `checked ${fmtWhen(st.checkedAt, nowMs)}` : null,
+      st && st.checkedAt ? `checked ${fmtWhen(st.checkedAt, nowMs)}${st.source ? ` via ${st.source === 'apify' ? 'Apify' : 'SerpApi'}` : ''}` : null,
       seen.looks ? `${seen.looks} look${seen.looks === 1 ? '' : 's'}${seen.low !== null ? `, seen ${money(seen.low, watch.currency)}${seen.high !== seen.low ? ` to ${money(seen.high, watch.currency)}` : ''}` : ''}` : null,
     ].filter(Boolean).join(' · ');
     return `<div class="owner-row"><div class="owner-row-main"><span class="owner-row-title">${esc(fmtDay(date))}</span><div class="owner-row-sub">${body}</div>${sub ? `<div class="owner-row-sub hint">${sub}</div>` : ''}</div></div>`;
@@ -234,9 +261,11 @@
   function statusLine(state, nowMs) {
     if (!state || !state.updatedAt) return 'No flight check has run yet. The first one runs within a couple of hours, or start it from the Actions tab on GitHub.';
     const s = state.serpapi || {};
-    const left = typeof s.left === 'number' ? `${s.left} of ${s.limit} searches left this month` : 'search allowance unknown';
-    const note = s.note ? ` ${s.note}` : '';
-    return `Last check ${fmtWhen(state.updatedAt, nowMs)} · ${left}.${note}`;
+    const a = state.apify || {};
+    const serp = typeof s.left === 'number' ? `SerpApi ${s.left} of ${s.limit} searches left` : 'SerpApi allowance unknown';
+    const apify = typeof a.leftUsd === 'number' ? ` · Apify $${a.leftUsd.toFixed(2)} of $${a.limitUsd} credit left` : '';
+    const note = [s.note, a.note].filter(Boolean).join(' ');
+    return `Last check ${fmtWhen(state.updatedAt, nowMs)} · ${serp}${apify}.${note ? ` ${note}` : ''}`;
   }
 
   function tabHtml(watches, state, history, nowMs) {
@@ -382,7 +411,7 @@
 
   const api = {
     ALIASES, RESERVE, SPRINT_GAP_MIN, SLOW_GAP_HOURS, mount,
-    expandAirports, cleanWatch, parseOffers, summarise, fits,
+    expandAirports, cleanWatch, parseOffers, parseApifyItems, apifyPlace, summarise, fits,
     inSprint, sprintEndMs, dueNow, searchesAllowed, decideAlert, alertText, appendHistory, googleFlightsUrl,
     fmtMinutes, fmtDay, money, londonToday, seenRange, statusLine, tabHtml, watchCard, esc,
   };

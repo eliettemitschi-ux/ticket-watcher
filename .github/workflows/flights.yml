@@ -1,15 +1,15 @@
 name: Flight prices
 
 # Looks up the prices for every watch on the owner's Flights tab and alerts when a flight fits
-# every limit (price, total journey time, direct only). Prices come from Google Flights through
-# SerpApi (SERPAPI_KEY). The watches, the latest results and the price history live in the PRIVATE
+# every limit (price, total journey time, direct only). Prices come from Google Flights, through
+# SerpApi (SERPAPI_KEY) and Apify (APIFY_TOKEN) in turn. The watches, the latest results and the price history live in the PRIVATE
 # repo, reached with the same deploy key as the scanner, and nothing from them is written here.
 # GitHub's own schedule can run a little late; each date is checked about every 90 minutes at most.
 
 on:
   schedule:
-    # 06:17 to 22:17 UTC, every 2 hours: 9 runs a day.
-    - cron: '17 6-22/2 * * *'
+    # Every 2 hours, day and night (00:17, 02:17 ... 22:17 UTC): 12 runs a day.
+    - cron: '17 */2 * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -27,9 +27,10 @@ permissions:
 jobs:
   flights:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
       NTFY_TOPIC: ${{ vars.NTFY_TOPIC }}
       NTFY_SERVER: ${{ vars.NTFY_SERVER }}
       FLIGHTS_FORCE: ${{ inputs.force == 'true' && '1' || '' }}
