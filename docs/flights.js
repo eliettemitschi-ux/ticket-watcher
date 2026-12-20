@@ -28,7 +28,7 @@
   };
 
   // How the job paces itself.
-  const SPRINT_GAP_MIN = 90; // during the sprint: at most one look per 90 minutes
+  const SPRINT_GAP_MIN = 120; // during the sprint: about one look every 2 hours (the job is started every 5 minutes)
   const SLOW_GAP_HOURS = 20; // afterwards: about one look a day
   const RESERVE = 15; // searches never spent, so the monthly allowance is never emptied
   const HISTORY_CAP = 20000;
@@ -164,7 +164,7 @@
   const sprintEndMs = (watch) => Date.parse(watch.createdAt) + (watch.sprintDays || 0) * DAY_MS;
   const inSprint = (watch, nowMs) => nowMs < sprintEndMs(watch);
 
-  /** Is this date due a look now? Sprint: about every 90 minutes. After: about daily. */
+  /** Is this date due a look now? Sprint: about every 2 hours. After: about daily. */
   function dueNow(watch, checkedAt, nowMs, force) {
     if (force || !checkedAt) return true;
     const gap = nowMs - Date.parse(checkedAt);

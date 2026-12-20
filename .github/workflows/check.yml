@@ -33,7 +33,7 @@ jobs:
     # Comfortably above the worst-case seen in practice (Bob Dylan's
     # queue-it-gated browser check alone can take ~100s with its own
     # internal retry) plus Playwright/dependency setup time.
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
       # Same store.js code as the local pm2 deployment, just pointed at
       # docs/ -- see store.js's own comment on EVENTS_FILE_PATH for why:
@@ -107,6 +107,19 @@ jobs:
         timeout-minutes: 1
         run: node scripts/publish-snap-stats.js private-data/snap-history.json docs/snap-stats.json
 
+      # Flight prices for the owner's Flights tab (scripts/run-flights.js). This runs on every
+      # check, which the Cloudflare Worker triggers every 5 minutes, because GitHub's own
+      # schedule skips runs; the job itself only searches when a date is due (about every
+      # 2 hours), so most runs do nothing. Results are saved with the scanner data below.
+      - name: Look up flight prices (only when due)
+        if: steps.private-data.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: node scripts/run-flights.js private-data
+
       # Eurostar Snap is watched by the Cloudflare Worker (cron-worker/src/snap.js),
       # not here: since 13 Oct 2026 Snap answers GitHub's runners with HTTP 403.
 
@@ -117,7 +130,7 @@ jobs:
         run: |
           git config user.name "ticket-watcher-bot"
           git config user.email "actions@users.noreply.github.com"
-          for f in scanner.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in scanner.json flight-state.json flight-history.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet && exit 0
           git commit -m "scan"
           # selections.json is written from the owner's phone (a different

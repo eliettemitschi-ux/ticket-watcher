@@ -12,7 +12,7 @@
 // Each look goes to whichever has the larger share of its allowance left, so both last the
 // month, and if one fails the other is tried. Either can be missing: the job uses what it has.
 //
-// Pacing: during a watch's 7-day sprint each date is looked up about every 90 minutes; after
+// Pacing: during a watch's 7-day sprint each date is looked up about every 2 hours; after
 // it, about once a day. A reserve is always kept back (15 SerpApi searches, $0.30 of Apify credit).
 // Run by .github/workflows/flights.yml with the files in private-data/.
 //
@@ -27,9 +27,9 @@ const STATE = 'flight-state.json';
 const HISTORY = 'flight-history.json';
 
 const APIFY_ACTOR = 'lergassy~google-flights-scraper';
-const APIFY_MAX_ROWS = 40; // flight rows per search, cheapest first ($0.001 each)
-const APIFY_MAX_CHARGE = 0.05; // hard cap per search, in USD
-const APIFY_EST_USD = 0.03; // what one search is budgeted at
+const APIFY_MAX_ROWS = 20; // flight rows per search, cheapest first ($0.001 each, so at most 2 cents)
+const APIFY_MAX_CHARGE = 0.03; // hard cap per search, in USD
+const APIFY_EST_USD = 0.02; // what one search is budgeted at
 const APIFY_RESERVE_USD = 0.3;
 const APIFY_ROW_USD = 0.001;
 
@@ -105,7 +105,7 @@ async function apifySearch(fetchImpl, token, watch, date) {
   if (!origin || !destination) return { error: 'Apify cannot search that list of airports' };
   const input = { origin, destination, departureDate: date, adults: 1, currency: watch.currency, market: 'GB', maxResults: APIFY_MAX_ROWS, sortBy: 'price' };
   if (watch.directOnly) input.maxStops = '0';
-  const url = `https://api.apify.com/v2/acts/${APIFY_ACTOR}/run-sync-get-dataset-items?maxTotalChargeUsd=${APIFY_MAX_CHARGE}&timeout=120`;
+  const url = `https://api.apify.com/v2/acts/${APIFY_ACTOR}/run-sync-get-dataset-items?maxTotalChargeUsd=${APIFY_MAX_CHARGE}&timeout=90`;
   const { status, json } = await getJson(fetchImpl, url, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
   if (!Array.isArray(json)) return { error: `HTTP ${status}` };
   const rows = FW.parseApifyItems(json);

@@ -4,12 +4,12 @@ name: Flight prices
 # every limit (price, total journey time, direct only). Prices come from Google Flights, through
 # SerpApi (SERPAPI_KEY) and Apify (APIFY_TOKEN) in turn. The watches, the latest results and the price history live in the PRIVATE
 # repo, reached with the same deploy key as the scanner, and nothing from them is written here.
-# GitHub's own schedule can run a little late; each date is checked about every 90 minutes at most.
+# Each date is checked about every 2 hours at most (the job paces itself).
 
 on:
-  schedule:
-    # Every 2 hours, day and night (00:17, 02:17 ... 22:17 UTC): 12 runs a day.
-    - cron: '17 */2 * * *'
+  # No schedule here: GitHub's own schedule skipped most runs (one in nine hours was seen), so the
+  # regular checking is a step of the "Check events" workflow, which the Cloudflare Worker starts
+  # every 5 minutes. This workflow is only for starting a look by hand.
   workflow_dispatch:
     inputs:
       force:

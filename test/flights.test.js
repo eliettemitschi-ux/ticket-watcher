@@ -57,7 +57,8 @@ assert.strictEqual(FW.inSprint(w2, NOW), true);
 assert.strictEqual(FW.inSprint({ ...w2, createdAt: iso(NOW - 8 * 86400000) }, NOW), false);
 assert.strictEqual(FW.dueNow(w2, undefined, NOW), true); // never looked
 assert.strictEqual(FW.dueNow(w2, iso(NOW - 30 * 60000), NOW), false); // 30 minutes ago, sprint
-assert.strictEqual(FW.dueNow(w2, iso(NOW - 100 * 60000), NOW), true); // 100 minutes ago, sprint
+assert.strictEqual(FW.dueNow(w2, iso(NOW - 100 * 60000), NOW), false); // 100 minutes ago, sprint: not yet 2 hours
+assert.strictEqual(FW.dueNow(w2, iso(NOW - 121 * 60000), NOW), true); // just over 2 hours ago
 assert.strictEqual(FW.dueNow(w2, iso(NOW - 30 * 60000), NOW, true), true); // forced
 const old = { ...w2, createdAt: iso(NOW - 9 * 86400000) };
 assert.strictEqual(FW.dueNow(old, iso(NOW - 5 * 3600000), NOW), false); // after the sprint: about daily
@@ -193,7 +194,7 @@ function fakeFetch(calls, left, price, apify = {}) {
   r = await runFlights({ dir, env: both, fetchImpl: fakeFetch(calls, 200, 517), nowMs: NOW, notify, log: quiet });
   assert.deepStrictEqual(sourcesOf(dir), ['apify', 'apify']);
   const input = JSON.parse(calls.find((c) => c.startsWith('apify input ')).slice('apify input '.length));
-  assert.deepStrictEqual([input.origin, input.destination, input.sortBy, input.maxResults, input.currency], ['LON', 'REC', 'price', 40, 'GBP']);
+  assert.deepStrictEqual([input.origin, input.destination, input.sortBy, input.maxResults, input.currency], ['LON', 'REC', 'price', 20, 'GBP']);
   assert.ok(!calls.some((c) => c.includes('search.json')), 'SerpApi was not used');
   st = JSON.parse(fs.readFileSync(path.join(dir, 'flight-state.json'), 'utf8'));
   assert.strictEqual(st.apify.limitUsd, 5);
