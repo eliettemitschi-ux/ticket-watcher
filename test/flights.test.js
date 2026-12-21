@@ -86,6 +86,14 @@ assert.ok(text.title.startsWith('Flight £517: LON'.replace('LON', watch.fromLab
 assert.ok(text.message.includes('12h15') && text.message.includes('1 stop (MAD 1h05)') && text.message.includes('down from £560'));
 assert.ok(text.url.startsWith('https://www.google.com/travel/flights?q='));
 
+// --- Booking links: a Google Flights search for the route and date, using the city code ---
+const link = FW.googleFlightsUrl(watch, '2027-02-06');
+assert.ok(link.startsWith(`https://www.google.com/travel/flights?q=${encodeURIComponent('Flights from LON to REC on 2027-02-06 one way')}`), link);
+assert.ok(link.includes('curr=GBP') && link.includes('hl=en') && link.includes('gl=uk'));
+assert.ok(FW.googleFlightsUrl({ ...watch, from: 'LHR,LGW' }, '2027-02-06').includes(encodeURIComponent('from LHR LGW to')), 'a list with no city code is passed as typed');
+assert.ok(FW.alertText(watch, '2027-02-06', { ...fit517, departs: '2027-02-06 07:30' }, null).message.includes('leaving 07:30'));
+assert.ok(!FW.alertText(watch, '2027-02-06', fit517, null).message.includes('leaving'), 'no departure time, no mention');
+
 // --- History is capped ---
 const big = FW.appendHistory({ rows: new Array(19999).fill([0]) }, [[1], [2], [3]]);
 assert.strictEqual(big.rows.length, 20000);
@@ -141,8 +149,8 @@ assert.strictEqual(FW.advice(w500, undefined, { dir: 'early' }, far, NOW).key, '
 
 // --- The tab shows price now, cheapest ever, tendency and the advice ---
 const hist = { rows: [[40, 560], [36, 560], [32, 560], [8, 517], [4, 517], [0, 517]].map(([h, p]) => [iso(NOW - h * HR).slice(0, 16), 'w1', '2027-02-06', p, null, 9, p]) };
-const html = FW.tabHtml([w500], { watches: { w1: { dates: { '2027-02-06': stNow(f517, { cheapest: f517, source: 'apify' }) } } }, updatedAt: iso(NOW) }, hist, NOW);
-for (const bit of ['>Wait<', 'Getting cheaper', 'Price now <strong>£517</strong>', 'Cheapest ever <strong>£517</strong>', 'Tendency: getting cheaper, £43 down in 40 hours', 'via Apify', '6 looks', 'data-fl-remove="w1"']) assert.ok(html.includes(bit), bit);
+const html = FW.tabHtml([w500], { watches: { w1: { dates: { '2027-02-06': stNow({ ...f517, departs: '2027-02-06 07:30' }, { cheapest: f517, source: 'apify' }) } } }, updatedAt: iso(NOW) }, hist, NOW);
+for (const bit of ['Book: open this date on Google Flights', 'href="https://www.google.com/travel/flights?q=Flights%20from%20LON%20to%20REC', 'target="_blank" rel="noopener noreferrer"', 'leaves 07:30','>Wait<', 'Getting cheaper', 'Price now <strong>£517</strong>', 'Cheapest ever <strong>£517</strong>', 'Tendency: getting cheaper, £43 down in 40 hours', 'via Apify', '6 looks', 'data-fl-remove="w1"']) assert.ok(html.includes(bit), bit);
 // Before any trend exists, it says so, and state saved before "price now" existed still reads.
 const legacy = FW.tabHtml([w500], { watches: { w1: { dates: { '2027-02-06': { checkedAt: iso(NOW), cheapest: f517, fit: null } } } } }, { rows: [] }, NOW);
 assert.ok(legacy.includes('Price now <strong>£517</strong>') && legacy.includes('too early to say'));

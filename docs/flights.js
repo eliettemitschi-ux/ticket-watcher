@@ -255,14 +255,18 @@
     return { alert: false, remember: prevAlert };
   }
 
-  const googleFlightsUrl = (watch, date) => `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${watch.from.split(',').join(' ')} to ${watch.to.split(',').join(' ')} on ${date} one way`)}&curr=${watch.currency}`;
+  // A Google Flights search for the route and date, in the watch's currency. A city code (LON) covers a
+  // list of airports; a list with no city code is passed as typed.
+  const place = (csv) => apifyPlace(csv) || String(csv).split(',').join(' ');
+  const googleFlightsUrl = (watch, date) => `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${place(watch.from)} to ${place(watch.to)} on ${date} one way`)}&curr=${watch.currency}&hl=en&gl=uk`;
+  const leaves = (row) => (row && row.departs && /\d{2}:\d{2}/.test(row.departs) ? row.departs.slice(11, 16) : null);
   const routeName = (w) => `${w.fromLabel} → ${w.toLabel}`;
 
   function alertText(watch, date, fit, prevAlert) {
     const stops = fit.stops === 0 ? 'direct' : `${fit.stops} stop${fit.stops === 1 ? '' : 's'}${fit.layovers ? ` (${fit.layovers})` : ''}`;
     return {
       title: `Flight ${money(fit.price, watch.currency)}: ${routeName(watch)} ${fmtDay(date)}`,
-      message: `${fmtMinutes(fit.minutes)}, ${stops}, ${fit.airlines}. Within your ${money(watch.maxPrice, watch.currency)} and ${watch.maxHours}h limits${prevAlert ? `; down from ${money(prevAlert.price, watch.currency)}` : ''}.`,
+      message: `${fmtMinutes(fit.minutes)}, ${stops}, ${fit.airlines}${leaves(fit) ? `, leaving ${leaves(fit)}` : ''}. Within your ${money(watch.maxPrice, watch.currency)} and ${watch.maxHours}h limits${prevAlert ? `; down from ${money(prevAlert.price, watch.currency)}` : ''}.`,
       url: googleFlightsUrl(watch, date),
     };
   }
@@ -310,7 +314,7 @@
     if (st.lastError && !st.cheapest) lines.push(`<span class="hint">Last check failed: ${esc(st.lastError)}</span>`);
     else {
       lines.push(fast
-        ? `Price now <strong>${money(fast.price, cur)}</strong> <span class="hint">${compactLine(fast, cur).replace(/^[^·]*· /, '')}</span>`
+        ? `Price now <strong>${money(fast.price, cur)}</strong> <span class="hint">${compactLine(fast, cur).replace(/^[^·]*· /, '')}${leaves(fast) ? ` · leaves ${leaves(fast)}` : ''}</span>`
         : `Price now: nothing within your limits${st.cheapest ? ` <span class="hint">(cheapest overall ${compactLine(st.cheapest, cur)})</span>` : ''}`);
       if (ever) lines.push(`Cheapest ever <strong>${money(ever.price, cur)}</strong> <span class="hint">seen ${esc(fmtDay(new Date(ever.at).toISOString().slice(0, 10)))}</span>`);
       lines.push(`<span class="hint">${esc(trendText(tr, cur))}</span>`);
@@ -320,7 +324,8 @@
       `checked ${fmtWhen(st.checkedAt, nowMs)}${st.source ? ` via ${st.source === 'apify' ? 'Apify' : 'SerpApi'}` : ''}`,
       seen.looks ? `${seen.looks} look${seen.looks === 1 ? '' : 's'}` : null,
     ].filter(Boolean).join(' · ');
-    return `<div class="owner-row"><div class="owner-row-main">${title}${lines.map((l) => `<div class="owner-row-sub">${l}</div>`).join('')}<div class="owner-row-sub hint">${sub}</div></div></div>`;
+    const book = `<a class="fl-book" href="${esc(googleFlightsUrl(watch, date))}" target="_blank" rel="noopener noreferrer">Book: open this date on Google Flights \u2197</a>`;
+    return `<div class="owner-row"><div class="owner-row-main">${title}${lines.map((l) => `<div class="owner-row-sub">${l}</div>`).join('')}<div class="owner-row-sub">${book}</div><div class="owner-row-sub hint">${sub}</div></div></div>`;
   }
   function watchCard(watch, state, history, nowMs) {
     const ws = (state && state.watches && state.watches[watch.id]) || {};

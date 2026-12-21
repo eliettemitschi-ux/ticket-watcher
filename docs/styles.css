@@ -534,3 +534,4 @@ input:focus { outline: none; border-color: var(--accent); }
 .fl-num { width: 7rem; }
 .fl-edit .fl-check { flex-direction: row; align-items: center; gap: 6px; color: var(--text); }
 .fl-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.fl-book { color: var(--accent); font-size: 0.85rem; }
