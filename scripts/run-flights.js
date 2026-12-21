@@ -207,8 +207,9 @@ async function runFlights({ dir, env = process.env, fetchImpl = fetch, nowMs = D
     const s = FW.summarise(result.rows, w);
     st.count = s.count;
     st.cheapest = compact(s.cheapest);
+    st.fast = compact(s.fast); // cheapest within the journey limits: "the price now"
     st.fit = compact(s.fit);
-    newRows.push([nowIso.slice(0, 16), w.id, date, s.cheapest ? s.cheapest.price : null, s.fit ? s.fit.price : null, s.count]);
+    newRows.push([nowIso.slice(0, 16), w.id, date, s.cheapest ? s.cheapest.price : null, s.fit ? s.fit.price : null, s.count, s.fast ? s.fast.price : null]);
     const decision = FW.decideAlert(st.alert || null, s.fit, nowIso);
     if (decision.alert) {
       const text = FW.alertText(w, date, s.fit, st.alert || null);

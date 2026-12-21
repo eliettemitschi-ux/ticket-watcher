@@ -145,18 +145,86 @@
     return key || null;
   }
 
-  const fits = (row, watch) => row.price <= watch.maxPrice && row.minutes <= watch.maxHours * 60 && (!watch.directOnly || row.stops === 0);
+  // Within the journey limits (total time, and direct only), whatever the price.
+  const inLimits = (row, watch) => row.minutes <= watch.maxHours * 60 && (!watch.directOnly || row.stops === 0);
+  const fits = (row, watch) => row.price <= watch.maxPrice && inLimits(row, watch);
   const cheaper = (a, b) => (!b || a.price < b.price || (a.price === b.price && a.minutes < b.minutes) ? a : b);
 
-  /** { count, cheapest, fit } for the answer: cheapest of all, and cheapest that fits every limit. */
+  /**
+   * { count, cheapest, fast, fit }: cheapest of all; cheapest within the time and direct limits
+   * ("the price now", the one that matters when the limits are real); and cheapest that also
+   * fits the price limit (the only one that sends an alert).
+   */
   function summarise(rows, watch) {
     let cheapest = null;
+    let fast = null;
     let fit = null;
     for (const r of rows) {
       cheapest = cheaper(r, cheapest);
+      if (inLimits(r, watch)) fast = cheaper(r, fast);
       if (fits(r, watch)) fit = cheaper(r, fit);
     }
-    return { count: rows.length, cheapest, fit };
+    return { count: rows.length, cheapest, fast, fit };
+  }
+
+  // --- Price now, cheapest ever, tendency and advice ---------------------------------------------
+
+  // The price series for one date: [timeMs, price] for every look that recorded the "within limits" price.
+  function series(history, watchId, date) {
+    return ((history && history.rows) || [])
+      .filter((r) => r[1] === watchId && r[2] === date && typeof r[6] === 'number')
+      .map((r) => [Date.parse(`${r[0]}:00Z`), r[6]]);
+  }
+
+  /** Cheapest within-limits price ever seen for the date, and when. */
+  function cheapestEver(points, nowFast, nowMs) {
+    let best = null;
+    for (const [t, p] of points) if (!best || p < best.price) best = { price: p, at: t };
+    if (nowFast && (!best || nowFast.price < best.price)) best = { price: nowFast.price, at: nowMs };
+    return best;
+  }
+
+  const TREND_WINDOW_H = 72;
+  const TREND_MIN_H = 6;
+
+  /**
+   * Which way the price is going, from the last 3 days of looks: the average of the first
+   * three against the average of the last three, so one odd reading does not decide it.
+   * "up" or "down" needs a move of at least £10 and 3%.
+   * @returns {{dir: 'up'|'down'|'flat'|'early', change: number, hours: number}}
+   */
+  function trend(points, nowMs) {
+    const recent = points.filter(([t]) => nowMs - t <= TREND_WINDOW_H * 3600000).sort((a, b) => a[0] - b[0]);
+    if (recent.length < 3 || (recent[recent.length - 1][0] - recent[0][0]) / 3600000 < TREND_MIN_H) return { dir: 'early', change: 0, hours: 0 };
+    const avg = (xs) => xs.reduce((a, [, p]) => a + p, 0) / xs.length;
+    const k = Math.min(3, Math.floor(recent.length / 2));
+    const first = avg(recent.slice(0, k));
+    const last = avg(recent.slice(-k));
+    const change = Math.round(last - first);
+    const hours = Math.round((recent[recent.length - 1][0] - recent[0][0]) / 3600000);
+    const big = Math.abs(change) >= Math.max(10, first * 0.03);
+    return { dir: !big ? 'flat' : change > 0 ? 'up' : 'down', change, hours };
+  }
+
+  const spanText = (h) => (h < 48 ? `${h} hours` : `${Math.round(h / 24)} days`);
+
+  /**
+   * Buy or wait, for one date, from the data alone. A rule of thumb, not a forecast.
+   * @returns {{key: 'buy'|'soon'|'wait'|'none', label: string, reason: string}}
+   */
+  function advice(watch, st, tr, date, nowMs) {
+    const cur = watch.currency;
+    if (!st || !st.checkedAt || (st.lastError && !st.cheapest)) return { key: 'none', label: 'No advice yet', reason: 'No price has been read yet.' };
+    const now = st.fast || null;
+    if (st.fit) return { key: 'buy', label: 'Buy now', reason: `${money(st.fit.price, cur)} is within your ${money(watch.maxPrice, cur)} limit.` };
+    if (!now) return { key: 'wait', label: 'Not yet', reason: `Nothing within your ${watch.maxHours}h limit${st.cheapest ? ` (cheapest overall is ${money(st.cheapest.price, cur)}, ${fmtMinutes(st.cheapest.minutes)})` : ''}.` };
+    const over = now.price - watch.maxPrice;
+    const overText = `${money(over, cur)} over your ${money(watch.maxPrice, cur)} limit`;
+    const daysLeft = Math.round((Date.parse(`${date}T12:00:00Z`) - nowMs) / 86400000);
+    if (tr.dir === 'down') return { key: 'wait', label: 'Wait', reason: `Getting cheaper (${money(-tr.change, cur)} down in ${spanText(tr.hours)}); still ${overText}.` };
+    if (tr.dir === 'up') return { key: 'soon', label: 'Buy soon', reason: `Getting dearer (${money(tr.change, cur)} up in ${spanText(tr.hours)}); ${overText}. Buy if you need to go.` };
+    if (daysLeft >= 0 && daysLeft <= 28) return { key: 'soon', label: 'Buy soon', reason: `${overText}, and only ${daysLeft} days to go: fares usually rise close to departure.` };
+    return { key: 'wait', label: 'Wait', reason: `${overText}${tr.dir === 'early' ? '; too few looks to see a trend yet' : ', no movement'}. You'll be alerted if it drops under the limit.` };
   }
 
   // --- Pacing and budget -------------------------------------------------------------------
@@ -216,23 +284,44 @@
     return { looks: rows.length, low: prices.length ? Math.min(...prices) : null, high: prices.length ? Math.max(...prices) : null };
   }
 
-  function dateRow(watch, date, st, history, nowMs) {
-    const today = londonToday(nowMs);
-    if (date < today) return `<div class="owner-row"><div class="owner-row-main"><span class="owner-row-title">${esc(fmtDay(date))}</span><div class="owner-row-sub">Date has gone</div></div></div>`;
-    let body;
-    if (!st || !st.checkedAt) body = '<span class="badge pending">Not checked yet</span>';
-    else if (st.lastError && !st.cheapest) body = `<span class="badge unknown">Last check failed</span> <span class="hint">${esc(st.lastError)}</span>`;
-    else if (st.fit) body = `<span class="badge available">Fits: ${compactLine(st.fit, watch.currency)}</span>`;
-    else if (st.cheapest) body = `<span class="badge pending">Nothing fits yet</span> <span class="hint">Cheapest ${compactLine(st.cheapest, watch.currency)}</span>`;
-    else body = '<span class="badge pending">No flights found</span>';
-    const seen = seenRange(history, watch.id, date);
-    const sub = [
-      st && st.checkedAt ? `checked ${fmtWhen(st.checkedAt, nowMs)}${st.source ? ` via ${st.source === 'apify' ? 'Apify' : 'SerpApi'}` : ''}` : null,
-      seen.looks ? `${seen.looks} look${seen.looks === 1 ? '' : 's'}${seen.low !== null ? `, seen ${money(seen.low, watch.currency)}${seen.high !== seen.low ? ` to ${money(seen.high, watch.currency)}` : ''}` : ''}` : null,
-    ].filter(Boolean).join(' · ');
-    return `<div class="owner-row"><div class="owner-row-main"><span class="owner-row-title">${esc(fmtDay(date))}</span><div class="owner-row-sub">${body}</div>${sub ? `<div class="owner-row-sub hint">${sub}</div>` : ''}</div></div>`;
+  const BADGE = { buy: 'available', soon: 'pending', wait: 'unknown', none: 'unknown' };
+  const arrow = { up: '\u2191', down: '\u2193', flat: '\u2192' };
+
+  function trendText(tr, cur) {
+    if (tr.dir === 'early') return 'Tendency: too early to say (it needs a few looks over about 6 hours).';
+    if (tr.dir === 'flat') return `${arrow.flat} Tendency: flat for the last ${spanText(tr.hours)}.`;
+    return `${arrow[tr.dir]} Tendency: ${tr.dir === 'up' ? `getting more expensive, ${money(tr.change, cur)} up` : `getting cheaper, ${money(-tr.change, cur)} down`} in ${spanText(tr.hours)}.`;
   }
 
+  function dateRow(watch, date, st, history, nowMs) {
+    const today = londonToday(nowMs);
+    const title = `<span class="owner-row-title">${esc(fmtDay(date))}</span>`;
+    if (date < today) return `<div class="owner-row"><div class="owner-row-main">${title}<div class="owner-row-sub">Date has gone</div></div></div>`;
+    const cur = watch.currency;
+    if (!st || !st.checkedAt) return `<div class="owner-row"><div class="owner-row-main">${title}<div class="owner-row-sub"><span class="badge pending">Not checked yet</span></div></div></div>`;
+    // State saved before "price now" was recorded: the cheapest overall counts if it is within the limits.
+    const fast = st.fast !== undefined ? st.fast : st.cheapest && inLimits(st.cheapest, watch) ? st.cheapest : null;
+    const points = series(history, watch.id, date);
+    const tr = trend(points, nowMs);
+    const adv = advice(watch, { ...st, fast }, tr, date, nowMs);
+    const ever = cheapestEver(points, fast, nowMs);
+    const lines = [];
+    lines.push(`<span class="badge ${BADGE[adv.key]}">${esc(adv.label)}</span> <span class="hint">${esc(adv.reason)}</span>`);
+    if (st.lastError && !st.cheapest) lines.push(`<span class="hint">Last check failed: ${esc(st.lastError)}</span>`);
+    else {
+      lines.push(fast
+        ? `Price now <strong>${money(fast.price, cur)}</strong> <span class="hint">${compactLine(fast, cur).replace(/^[^·]*· /, '')}</span>`
+        : `Price now: nothing within your limits${st.cheapest ? ` <span class="hint">(cheapest overall ${compactLine(st.cheapest, cur)})</span>` : ''}`);
+      if (ever) lines.push(`Cheapest ever <strong>${money(ever.price, cur)}</strong> <span class="hint">seen ${esc(fmtDay(new Date(ever.at).toISOString().slice(0, 10)))}</span>`);
+      lines.push(`<span class="hint">${esc(trendText(tr, cur))}</span>`);
+    }
+    const seen = seenRange(history, watch.id, date);
+    const sub = [
+      `checked ${fmtWhen(st.checkedAt, nowMs)}${st.source ? ` via ${st.source === 'apify' ? 'Apify' : 'SerpApi'}` : ''}`,
+      seen.looks ? `${seen.looks} look${seen.looks === 1 ? '' : 's'}` : null,
+    ].filter(Boolean).join(' · ');
+    return `<div class="owner-row"><div class="owner-row-main">${title}${lines.map((l) => `<div class="owner-row-sub">${l}</div>`).join('')}<div class="owner-row-sub hint">${sub}</div></div></div>`;
+  }
   function watchCard(watch, state, history, nowMs) {
     const ws = (state && state.watches && state.watches[watch.id]) || {};
     const sprint = inSprint(watch, nowMs);
@@ -244,6 +333,7 @@
       <p class="event-name">${esc(watch.name || routeName(watch))}</p>
       <p class="event-venue">${esc(routeName(watch))} · ${esc(limits)}</p>
       <p class="hint">${endLine}</p>
+      <p class="hint">Price now is the cheapest option within your time limit. The advice is a rule of thumb from this tracker's own price history, not a forecast.</p>
       <div class="owner-list">${watch.dates.map((d) => dateRow(watch, d, (ws.dates || {})[d], history, nowMs)).join('')}</div>
       <div class="fl-edit">
         <label>Price limit <input type="number" min="1" step="1" class="owner-input fl-num" data-field="maxPrice" value="${esc(watch.maxPrice)}" /></label>
@@ -411,7 +501,8 @@
 
   const api = {
     ALIASES, RESERVE, SPRINT_GAP_MIN, SLOW_GAP_HOURS, mount,
-    expandAirports, cleanWatch, parseOffers, parseApifyItems, apifyPlace, summarise, fits,
+    expandAirports, cleanWatch, parseOffers, parseApifyItems, apifyPlace, summarise, fits, inLimits,
+    series, cheapestEver, trend, advice, trendText,
     inSprint, sprintEndMs, dueNow, searchesAllowed, decideAlert, alertText, appendHistory, googleFlightsUrl,
     fmtMinutes, fmtDay, money, londonToday, seenRange, statusLine, tabHtml, watchCard, esc,
   };

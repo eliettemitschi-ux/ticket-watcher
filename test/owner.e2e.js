@@ -260,6 +260,19 @@ function fakeGitHub() {
   check('flights: the watch is saved with airports expanded, both dates and the limits', [added.from, added.to, added.fromLabel, added.toLabel, added.dates, added.maxPrice, added.maxHours, added.directOnly], ['LHR,LGW,STN,LTN,LCY', 'REC', 'London', 'Recife', flDates, 500, 20, false]);
   await until(async () => (await page.locator('#fl-list .event-card').count()) === 1);
   check('flights: the card names the route and says no check has run yet', [(await page.locator('#fl-list .event-card').textContent()).includes('London \u2192 Recife'), (await page.locator('#fl-list .event-card').textContent()).includes('Not checked yet')], [true, true]);
+  // Once the job has saved results, each date shows the advice, price now, cheapest ever and the tendency.
+  const t0 = Date.now();
+  const hr = (h) => new Date(t0 - h * 3600000).toISOString().slice(0, 16);
+  const nowOption = { price: 517, minutes: 735, stops: 1, airlines: 'BA' };
+  gh.flights['flight-state.json'] = { sha: 'fs1', text: JSON.stringify({ updatedAt: new Date(t0).toISOString(), serpapi: { left: 200, limit: 250 }, apify: { leftUsd: 4.5, limitUsd: 5 }, watches: { [added.id]: { dates: { [flDates[0]]: { checkedAt: new Date(t0).toISOString(), source: 'apify', cheapest: nowOption, fast: nowOption, fit: null } } } } }) };
+  gh.flights['flight-history.json'] = { sha: 'fh1', text: JSON.stringify({ rows: [[40, 560], [36, 560], [32, 560], [8, 517], [4, 517], [0, 517]].map(([h, p]) => [hr(h), added.id, flDates[0], p, null, 9, p]) }) };
+  await page.click('#owner-tabs button[data-tab="scanner"]');
+  await page.click('#owner-tabs button[data-tab="flights"]');
+  await until(async () => (await page.locator('#fl-list').textContent()).includes('Cheapest ever')); // only there once the saved results are drawn
+  const flText = await page.locator('#fl-list .event-card').first().textContent();
+  check('flights: a date shows the advice, price now, cheapest ever and the tendency', [flText.includes('Wait'), flText.includes('Price now'), flText.includes('£517'), flText.includes('Cheapest ever'), flText.includes('getting cheaper'), (await page.locator('#fl-status').textContent()).includes('Apify $4.50')], [true, true, true, true, true, true]);
+  // E2E_SHOTS=<folder> saves a picture of the tab, for looking at it by eye.
+  if (process.env.E2E_SHOTS) await page.locator('#owner-flights').screenshot({ path: path.join(process.env.E2E_SHOTS, 'flights-tab.png') });
   await page.fill('#fl-list [data-field="maxPrice"]', '450');
   await page.check('#fl-list [data-field="directOnly"]');
   await page.click('#fl-list [data-fl-save]');

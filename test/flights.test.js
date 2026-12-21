@@ -92,8 +92,61 @@ assert.strictEqual(big.rows.length, 20000);
 assert.deepStrictEqual(big.rows.slice(-3), [[1], [2], [3]]);
 
 // --- The tab draws without scripts or errors ---
-const html = FW.tabHtml([watch], { watches: { w1: { dates: { '2027-02-06': { checkedAt: iso(NOW - 600000), fit: s.fit, cheapest: s.cheapest } } } }, updatedAt: iso(NOW) }, { rows: [['2026-12-20T09:00', 'w1', '2027-02-06', 450, 517, 3]] }, NOW);
-assert.ok(html.includes('Fits: £517') && html.includes('1 look') && html.includes('data-fl-remove="w1"'));
+// "Price now" is the cheapest within the time (and direct) limits, whatever the price limit.
+assert.strictEqual(s.fast.price, 517);
+assert.strictEqual(FW.summarise(rows, { ...watch, maxPrice: 400 }).fast.price, 517);
+assert.strictEqual(FW.summarise(rows, { ...watch, maxHours: 5 }).fast, null);
+assert.strictEqual(FW.summarise(rows, { ...watch, directOnly: true }).fast.price, 700);
+
+// --- Tendency: needs 3 looks over 6 hours; compares the first three with the last three ---
+const HR = 3600000;
+const pt = (h, p) => [NOW - h * HR, p];
+assert.strictEqual(FW.trend([pt(30, 500), pt(20, 500)], NOW).dir, 'early'); // only 2 looks
+assert.strictEqual(FW.trend([pt(2, 500), pt(1, 500), pt(0.5, 500)], NOW).dir, 'early'); // under 6 hours apart
+let tr = FW.trend([pt(40, 600), pt(36, 600), pt(32, 600), pt(8, 560), pt(4, 560), pt(0, 560)], NOW);
+assert.deepStrictEqual([tr.dir, tr.change, tr.hours], ['down', -40, 40]);
+assert.strictEqual(FW.trend([pt(40, 500), pt(36, 500), pt(32, 500), pt(8, 530), pt(4, 530), pt(0, 530)], NOW).dir, 'up');
+assert.strictEqual(FW.trend([pt(40, 500), pt(36, 505), pt(32, 500), pt(8, 503), pt(4, 500), pt(0, 502)], NOW).dir, 'flat'); // under £10
+assert.strictEqual(FW.trend([pt(200, 900), pt(190, 900), pt(180, 900), pt(10, 500), pt(5, 500), pt(0, 500)], NOW).dir, 'flat'); // looks older than 3 days are ignored
+
+// --- Cheapest ever ---
+assert.deepStrictEqual(FW.cheapestEver([[1, 600], [2, 520], [3, 540]], { price: 530 }, 9), { price: 520, at: 2 });
+assert.deepStrictEqual(FW.cheapestEver([[1, 600], [2, 520]], { price: 510 }, 9), { price: 510, at: 9 });
+assert.strictEqual(FW.cheapestEver([], null, 9), null);
+
+// --- Advice: buy, buy soon, or wait ---
+const w500 = { ...watch, maxPrice: 500, currency: 'GBP' };
+const stNow = (fast, extra) => ({ checkedAt: iso(NOW), fast, cheapest: fast, fit: null, ...extra });
+const f517 = { price: 517, minutes: 735, stops: 1, airlines: 'BA' };
+const far = '2027-04-01'; // months away
+let a = FW.advice(w500, stNow(f517, { fit: { ...f517, price: 480 } }), { dir: 'flat', change: 0, hours: 0 }, far, NOW);
+assert.deepStrictEqual([a.key, a.label], ['buy', 'Buy now']);
+a = FW.advice(w500, stNow(null, { cheapest: { price: 631, minutes: 2295 } }), { dir: 'flat' }, far, NOW);
+assert.deepStrictEqual([a.key, a.label], ['wait', 'Not yet']);
+assert.ok(a.reason.includes('Nothing within your 20h limit') && a.reason.includes('£631'));
+a = FW.advice(w500, stNow(f517), { dir: 'down', change: -43, hours: 40 }, far, NOW);
+assert.deepStrictEqual([a.key, a.label], ['wait', 'Wait']);
+assert.ok(a.reason.includes('Getting cheaper (£43 down in 40 hours)') && a.reason.includes('£17 over your £500 limit'));
+a = FW.advice(w500, stNow(f517), { dir: 'up', change: 25, hours: 48 }, far, NOW);
+assert.deepStrictEqual([a.key, a.label], ['soon', 'Buy soon']);
+a = FW.advice(w500, stNow(f517), { dir: 'flat', change: 0, hours: 40 }, far, NOW);
+assert.deepStrictEqual([a.key, a.label], ['wait', 'Wait']);
+assert.ok(a.reason.includes('no movement'));
+a = FW.advice(w500, stNow(f517), { dir: 'early' }, far, NOW);
+assert.ok(a.reason.includes('too few looks'));
+a = FW.advice(w500, stNow(f517), { dir: 'flat', change: 0, hours: 40 }, '2027-01-05', NOW); // 16 days to go
+assert.deepStrictEqual([a.key, a.label], ['soon', 'Buy soon']);
+assert.ok(a.reason.includes('days to go'));
+assert.strictEqual(FW.advice(w500, undefined, { dir: 'early' }, far, NOW).key, 'none');
+
+// --- The tab shows price now, cheapest ever, tendency and the advice ---
+const hist = { rows: [[40, 560], [36, 560], [32, 560], [8, 517], [4, 517], [0, 517]].map(([h, p]) => [iso(NOW - h * HR).slice(0, 16), 'w1', '2027-02-06', p, null, 9, p]) };
+const html = FW.tabHtml([w500], { watches: { w1: { dates: { '2027-02-06': stNow(f517, { cheapest: f517, source: 'apify' }) } } }, updatedAt: iso(NOW) }, hist, NOW);
+for (const bit of ['>Wait<', 'Getting cheaper', 'Price now <strong>£517</strong>', 'Cheapest ever <strong>£517</strong>', 'Tendency: getting cheaper, £43 down in 40 hours', 'via Apify', '6 looks', 'data-fl-remove="w1"']) assert.ok(html.includes(bit), bit);
+// Before any trend exists, it says so, and state saved before "price now" existed still reads.
+const legacy = FW.tabHtml([w500], { watches: { w1: { dates: { '2027-02-06': { checkedAt: iso(NOW), cheapest: f517, fit: null } } } } }, { rows: [] }, NOW);
+assert.ok(legacy.includes('Price now <strong>£517</strong>') && legacy.includes('too early to say'));
+assert.ok(FW.tabHtml([w500], { watches: { w1: { dates: { '2027-02-06': { checkedAt: iso(NOW), cheapest: { price: 631, minutes: 2295, stops: 1, airlines: 'TAP' }, fast: null } } } } }, { rows: [] }, NOW).includes('nothing within your limits'));
 assert.ok(FW.tabHtml([], null, null, NOW).includes('No flights watched'));
 assert.ok(FW.statusLine(null, NOW).includes('No flight check has run yet'));
 assert.ok(FW.statusLine({ updatedAt: iso(NOW), serpapi: { left: 200, limit: 250 } }, NOW).includes('200 of 250'));
@@ -139,8 +192,11 @@ function fakeFetch(calls, left, price, apify = {}) {
   assert.ok(calls.every((c) => !c.includes('api_key=k')), 'the key is never logged');
   let st = JSON.parse(fs.readFileSync(path.join(dir, 'flight-state.json'), 'utf8'));
   assert.strictEqual(st.watches.w1.dates['2027-02-04'].fit.price, 517);
+  assert.strictEqual(st.watches.w1.dates['2027-02-04'].fast.price, 517); // "price now"
   assert.strictEqual(st.serpapi.left, 198);
-  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'flight-history.json'), 'utf8')).rows.length, 2);
+  const histRows = JSON.parse(fs.readFileSync(path.join(dir, 'flight-history.json'), 'utf8')).rows;
+  assert.strictEqual(histRows.length, 2);
+  assert.strictEqual(histRows[0][6], 517); // the history keeps price now for the trend
 
   // Soon after: nothing is due, so no searches and no repeat alerts.
   calls = [];
