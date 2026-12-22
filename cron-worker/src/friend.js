@@ -4,6 +4,7 @@
 // (docs/friend.html) without any access to the private repo. The Worker holds
 // the repo token; the friend holds a personal key that the Worker maps to their
 // alert channel and name (FRIEND_KEYS secret):
+// (keys may also sit in FRIEND_KEYS_EXTRA, same shape; the two are merged)
 //   {"<key>": {"channel": "pierre", "name": "Pierre",
 //              "maxDates": 4,          // optional, default 12, never more than 12
 //              "passport": true,       // optional: show the passport reminder
@@ -58,7 +59,10 @@ function friendFor(request, env) {
   const key = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!key) return null;
   let keys = {};
-  try { keys = JSON.parse(env.FRIEND_KEYS || '{}'); } catch { return null; }
+  // FRIEND_KEYS_EXTRA holds keys added later, so FRIEND_KEYS (which cannot be read back) never has to be rewritten.
+  for (const secret of [env.FRIEND_KEYS, env.FRIEND_KEYS_EXTRA]) {
+    try { Object.assign(keys, JSON.parse(secret || '{}')); } catch { /* a broken secret must not lock out the other */ }
+  }
   if (!Object.prototype.hasOwnProperty.call(keys, key)) return null;
   const entry = keys[key];
   const channel = cleanChannel(typeof entry === 'string' ? entry : entry && entry.channel);

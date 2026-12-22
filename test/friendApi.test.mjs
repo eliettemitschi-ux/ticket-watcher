@@ -44,6 +44,7 @@ const env = {
     'BIG-KEY-0123456789': { channel: 'big', maxDates: 99 },
     'ODD-KEY-0123456789': { channel: 'odd', maxDates: 'lots' },
   }),
+  FRIEND_KEYS_EXTRA: JSON.stringify({ 'EXTRA-KEY-0123456789': { channel: 'extra', name: 'Extra' } }),
 };
 const NOW = new Date('2026-10-22T12:00:00Z');
 const PIERRE = 'PIERRE-KEY-0123456789';
@@ -204,6 +205,16 @@ check('compat: London routes also carry city and leg for older pages; others do 
 r = await add(MARIE, 'paris', 'brussels', '2026-12-08');
 const pb = route(await r.json(), 'paris-brussels');
 check('compat: a route between two other stations has no city or leg', [pb.dates.length, pb.city, pb.leg], [1, undefined, undefined]);
+
+// --- A second secret adds keys without touching the first ---------------------------
+r = await call('GET', 'EXTRA-KEY-0123456789');
+check('a key in FRIEND_KEYS_EXTRA works', [r.status, (await r.json()).channel], [200, 'extra']);
+r = await call('GET', PIERRE);
+check('and the keys in FRIEND_KEYS still work alongside it', r.status, 200);
+env.FRIEND_KEYS_EXTRA = 'not json';
+r = await call('GET', PIERRE);
+check('a broken FRIEND_KEYS_EXTRA does not lock out FRIEND_KEYS', r.status, 200);
+env.FRIEND_KEYS_EXTRA = undefined;
 
 r = await call('PUT', PIERRE);
 check('other methods are refused', r.status, 405);
