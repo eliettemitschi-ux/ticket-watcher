@@ -530,14 +530,14 @@
       {
         "label": "OJAS Listening Room (all 6 sessions)",
         "state": "unknown",
-        "lastChecked": "2026-12-23T03:26:56.445Z",
+        "lastChecked": "2026-12-23T03:31:46.701Z",
         "lastChanged": "2026-12-16T09:31:58.051Z",
         "snippet": "Date Service Details Payment Review December 2026 MON TUE WED THU FRI SAT SUN 1 Tuesday, December 1, 2026 2 Wednesday, December 2, 2026 3 Thursday, December 3, "
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-23T03:26:56.445Z",
+      "lastChecked": "2026-12-23T03:31:46.701Z",
       "lastChanged": "2026-12-14T17:39:50.142Z",
       "lastError": null,
       "snippet": "Date Service Details Payment Review December 2026 MON TUE WED THU FRI SAT SUN 1 Tuesday, December 1, 2026 2 Wednesday, December 2, 2026 3 Thursday, December 3, "
@@ -607,14 +607,14 @@
       {
         "label": "Masterpieces of Philippine Cinema: A Rustling of Leaves",
         "state": "unknown",
-        "lastChecked": "2026-12-23T03:26:56.723Z",
+        "lastChecked": "2026-12-23T03:31:47.000Z",
         "lastChanged": "2026-12-17T16:56:53.139Z",
         "snippet": "Wed 24 Feb 2027, 18:30 · https://www.barbican.org.uk/whats-on/2027/event/masterpieces-of-philippine-cinema-a-rustling-of-leaves"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-23T03:26:56.723Z",
+      "lastChecked": "2026-12-23T03:31:47.000Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "Wed 24 Feb 2027, 18:30 · https://www.barbican.org.uk/whats-on/2027/event/masterpieces-of-philippine-cinema-a-rustling-of-leaves"
@@ -733,7 +733,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2026-12-23T03:26:57.078Z",
+      "lastChecked": "2026-12-23T03:31:47.516Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
@@ -802,14 +802,14 @@
       {
         "label": "1 Mar 2027, 7pm",
         "state": "sold_out",
-        "lastChecked": "2026-12-23T03:26:57.642Z",
+        "lastChecked": "2026-12-23T03:31:47.673Z",
         "lastChanged": "2026-12-18T17:57:28.665Z",
         "snippet": "Sold out"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2026-12-23T03:26:57.642Z",
+      "lastChecked": "2026-12-23T03:31:47.673Z",
       "lastChanged": "2026-12-18T17:57:28.665Z",
       "lastError": null,
       "snippet": "Sold out"
@@ -836,14 +836,14 @@
       {
         "label": "5 Apr 2027, 7pm",
         "state": "sold_out",
-        "lastChecked": "2026-12-23T03:26:58.207Z",
+        "lastChecked": "2026-12-23T03:31:47.833Z",
         "lastChanged": "2026-12-22T04:22:04.812Z",
         "snippet": "Sold out"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2026-12-23T03:26:58.207Z",
+      "lastChecked": "2026-12-23T03:31:47.833Z",
       "lastChanged": "2026-12-22T04:22:04.812Z",
       "lastError": null,
       "snippet": "Sold out"
@@ -913,7 +913,7 @@
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2026-12-23T03:27:04.977Z",
+      "lastChecked": "2026-12-23T03:31:54.466Z",
       "lastChanged": null,
       "lastError": "no time slots found on the page",
       "snippet": "6 performances checked"
