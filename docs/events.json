@@ -530,14 +530,14 @@
       {
         "label": "OJAS Listening Room (all 6 sessions)",
         "state": "unknown",
-        "lastChecked": "2027-01-01T17:47:11.453Z",
+        "lastChecked": "2027-01-01T17:51:36.675Z",
         "lastChanged": "2026-12-16T09:31:58.051Z",
         "snippet": "Date Service Details Payment Review January 2027 MON TUE WED THU FRI SAT SUN 1 Friday, January 1, 2027 2 Saturday, January 2, 2027 3 Sunday, January 3, 2027 4 M"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-01T17:47:11.453Z",
+      "lastChecked": "2027-01-01T17:51:36.675Z",
       "lastChanged": "2026-12-14T17:39:50.142Z",
       "lastError": null,
       "snippet": "Date Service Details Payment Review January 2027 MON TUE WED THU FRI SAT SUN 1 Friday, January 1, 2027 2 Saturday, January 2, 2027 3 Sunday, January 3, 2027 4 M"
@@ -607,14 +607,14 @@
       {
         "label": "Masterpieces of Philippine Cinema: A Rustling of Leaves",
         "state": "unknown",
-        "lastChecked": "2027-01-01T17:47:11.561Z",
+        "lastChecked": "2027-01-01T17:51:36.932Z",
         "lastChanged": "2026-12-17T16:56:53.139Z",
         "snippet": "Wed 24 Feb 2027, 18:30 · https://www.barbican.org.uk/whats-on/2027/event/masterpieces-of-philippine-cinema-a-rustling-of-leaves"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-01T17:47:11.561Z",
+      "lastChecked": "2027-01-01T17:51:36.932Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "Wed 24 Feb 2027, 18:30 · https://www.barbican.org.uk/whats-on/2027/event/masterpieces-of-philippine-cinema-a-rustling-of-leaves"
@@ -733,7 +733,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-01T17:47:11.712Z",
+      "lastChecked": "2027-01-01T17:51:37.236Z",
       "lastChanged": null,
       "lastError": "HTTP 403 fetching the calendar page",
       "snippet": "8 performances checked"
@@ -802,14 +802,14 @@
       {
         "label": "1 Mar 2027, 7pm",
         "state": "sold_out",
-        "lastChecked": "2027-01-01T17:47:12.251Z",
+        "lastChecked": "2027-01-01T17:51:37.424Z",
         "lastChanged": "2026-12-18T17:57:28.665Z",
         "snippet": "Sold out"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2027-01-01T17:47:12.251Z",
+      "lastChecked": "2027-01-01T17:51:37.424Z",
       "lastChanged": "2026-12-18T17:57:28.665Z",
       "lastError": null,
       "snippet": "Sold out"
@@ -836,14 +836,14 @@
       {
         "label": "5 Apr 2027, 7pm",
         "state": "sold_out",
-        "lastChecked": "2027-01-01T17:47:12.698Z",
+        "lastChecked": "2027-01-01T17:51:37.578Z",
         "lastChanged": "2026-12-22T04:22:04.812Z",
         "snippet": "Sold out"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2027-01-01T17:47:12.698Z",
+      "lastChecked": "2027-01-01T17:51:37.578Z",
       "lastChanged": "2026-12-22T04:22:04.812Z",
       "lastError": null,
       "snippet": "Sold out"
@@ -871,28 +871,28 @@
       {
         "label": "Fri 1 Jan 2027, 18:30",
         "state": "sold_out",
-        "lastChecked": "2027-01-01T17:47:13.470Z",
+        "lastChecked": "2027-01-01T17:51:38.871Z",
         "lastChanged": "2027-01-01T17:26:47.682Z",
         "snippet": "18:30: sold out, from free"
       },
       {
         "label": "Fri 1 Jan 2027, 19:00",
         "state": "sold_out",
-        "lastChecked": "2027-01-01T17:47:13.470Z",
+        "lastChecked": "2027-01-01T17:51:38.871Z",
         "lastChanged": "2027-01-01T16:46:47.002Z",
         "snippet": "19:00: sold out, from free"
       },
       {
         "label": "Fri 1 Jan 2027, 19:30",
         "state": "sold_out",
-        "lastChecked": "2027-01-01T17:47:13.470Z",
+        "lastChecked": "2027-01-01T17:51:38.871Z",
         "lastChanged": "2027-01-01T16:01:53.126Z",
         "snippet": "19:30: sold out, from free"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2027-01-01T17:47:13.470Z",
+      "lastChecked": "2027-01-01T17:51:38.871Z",
       "lastChanged": "2027-01-01T17:26:47.682Z",
       "lastError": null,
       "snippet": "3 performances checked"
