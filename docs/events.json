@@ -530,14 +530,14 @@
       {
         "label": "OJAS Listening Room (all 6 sessions)",
         "state": "unknown",
-        "lastChecked": "2027-01-01T18:11:45.488Z",
+        "lastChecked": "2027-01-01T18:16:44.816Z",
         "lastChanged": "2026-12-16T09:31:58.051Z",
         "snippet": "Date Service Details Payment Review January 2027 MON TUE WED THU FRI SAT SUN 1 Friday, January 1, 2027 2 Saturday, January 2, 2027 3 Sunday, January 3, 2027 4 M"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-01T18:11:45.488Z",
+      "lastChecked": "2027-01-01T18:16:44.816Z",
       "lastChanged": "2026-12-14T17:39:50.142Z",
       "lastError": null,
       "snippet": "Date Service Details Payment Review January 2027 MON TUE WED THU FRI SAT SUN 1 Friday, January 1, 2027 2 Saturday, January 2, 2027 3 Sunday, January 3, 2027 4 M"
@@ -607,14 +607,14 @@
       {
         "label": "Masterpieces of Philippine Cinema: A Rustling of Leaves",
         "state": "unknown",
-        "lastChecked": "2027-01-01T18:11:45.645Z",
+        "lastChecked": "2027-01-01T18:16:45.058Z",
         "lastChanged": "2026-12-17T16:56:53.139Z",
         "snippet": "Wed 24 Feb 2027, 18:30 · https://www.barbican.org.uk/whats-on/2027/event/masterpieces-of-philippine-cinema-a-rustling-of-leaves"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-01T18:11:45.645Z",
+      "lastChecked": "2027-01-01T18:16:45.058Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "Wed 24 Feb 2027, 18:30 · https://www.barbican.org.uk/whats-on/2027/event/masterpieces-of-philippine-cinema-a-rustling-of-leaves"
@@ -733,7 +733,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-01T18:11:46.080Z",
+      "lastChecked": "2027-01-01T18:16:45.351Z",
       "lastChanged": null,
       "lastError": "HTTP 403 fetching the calendar page",
       "snippet": "8 performances checked"
@@ -802,14 +802,14 @@
       {
         "label": "1 Mar 2027, 7pm",
         "state": "sold_out",
-        "lastChecked": "2027-01-01T18:11:46.574Z",
+        "lastChecked": "2027-01-01T18:16:45.671Z",
         "lastChanged": "2026-12-18T17:57:28.665Z",
         "snippet": "Sold out"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2027-01-01T18:11:46.574Z",
+      "lastChecked": "2027-01-01T18:16:45.671Z",
       "lastChanged": "2026-12-18T17:57:28.665Z",
       "lastError": null,
       "snippet": "Sold out"
@@ -836,14 +836,14 @@
       {
         "label": "5 Apr 2027, 7pm",
         "state": "sold_out",
-        "lastChecked": "2027-01-01T18:11:46.860Z",
+        "lastChecked": "2027-01-01T18:16:45.804Z",
         "lastChanged": "2026-12-22T04:22:04.812Z",
         "snippet": "Sold out"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2027-01-01T18:11:46.860Z",
+      "lastChecked": "2027-01-01T18:16:45.804Z",
       "lastChanged": "2026-12-22T04:22:04.812Z",
       "lastError": null,
       "snippet": "Sold out"
@@ -871,24 +871,24 @@
       {
         "label": "Fri 1 Jan 2027, 19:00",
         "state": "sold_out",
-        "lastChecked": "2027-01-01T18:11:48.460Z",
+        "lastChecked": "2027-01-01T18:16:46.996Z",
         "lastChanged": "2027-01-01T16:46:47.002Z",
         "snippet": "19:00: sold out, from free"
       },
       {
         "label": "Fri 1 Jan 2027, 19:30",
-        "state": "available",
-        "lastChecked": "2027-01-01T18:11:48.460Z",
-        "lastChanged": "2027-01-01T18:11:48.460Z",
-        "snippet": "19:30: available, from free"
+        "state": "sold_out",
+        "lastChecked": "2027-01-01T18:16:46.996Z",
+        "lastChanged": "2027-01-01T18:16:46.996Z",
+        "snippet": "19:30: sold out, from free"
       }
     ],
     "status": {
-      "state": "available",
-      "lastChecked": "2027-01-01T18:11:48.460Z",
-      "lastChanged": "2027-01-01T18:11:48.460Z",
+      "state": "sold_out",
+      "lastChecked": "2027-01-01T18:16:46.996Z",
+      "lastChanged": "2027-01-01T18:16:46.996Z",
       "lastError": null,
-      "snippet": "Fri 1 Jan 2027, 19:30: 19:30: available, from free"
+      "snippet": "2 performances checked"
     }
   }
 ]
