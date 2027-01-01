@@ -883,5 +883,37 @@
       "lastError": "no time slots found on the page",
       "snippet": "19:30: sold out, from free"
     }
+  },
+  {
+    "id": "411a4501",
+    "name": "Ronnie Scott's Jazz Orchestra (1 Mar 2027)",
+    "venue": "Ronnie Scott's",
+    "url": "https://www.ronniescotts.co.uk/find-a-show/ronnie-scotts-jazz-orchestra-4",
+    "recipe": {
+      "mode": "render"
+    },
+    "ntfyTopic": null,
+    "timeFilter": "01 March",
+    "maxPrice": null,
+    "excludeFromMain": false,
+    "archived": false,
+    "archivedAt": null,
+    "addedAt": "2027-01-01T18:48:03.839Z",
+    "performances": [
+      {
+        "label": "Ronnie Scott's Jazz Orchestra (1 Mar 2027)",
+        "state": "unknown",
+        "lastChecked": "2027-01-01T18:48:59.519Z",
+        "lastChanged": "2027-01-01T18:48:59.519Z",
+        "snippet": "www.ronniescotts.co.uk Performing security verification This website uses a security service to protect against malicious bots. This page is displayed while the"
+      }
+    ],
+    "status": {
+      "state": "unknown",
+      "lastChecked": "2027-01-01T18:48:59.519Z",
+      "lastChanged": null,
+      "lastError": null,
+      "snippet": "www.ronniescotts.co.uk Performing security verification This website uses a security service to protect against malicious bots. This page is displayed while the"
+    }
   }
 ]
