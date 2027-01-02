@@ -530,14 +530,14 @@
       {
         "label": "OJAS Listening Room (all 6 sessions)",
         "state": "unknown",
-        "lastChecked": "2027-01-02T11:46:42.240Z",
+        "lastChecked": "2027-01-02T11:51:43.264Z",
         "lastChanged": "2026-12-16T09:31:58.051Z",
         "snippet": "Date Service Details Payment Review January 2027 MON TUE WED THU FRI SAT SUN 1 Friday, January 1, 2027 2 Saturday, January 2, 2027 3 Sunday, January 3, 2027 4 M"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-02T11:46:42.240Z",
+      "lastChecked": "2027-01-02T11:51:43.264Z",
       "lastChanged": "2026-12-14T17:39:50.142Z",
       "lastError": null,
       "snippet": "Date Service Details Payment Review January 2027 MON TUE WED THU FRI SAT SUN 1 Friday, January 1, 2027 2 Saturday, January 2, 2027 3 Sunday, January 3, 2027 4 M"
@@ -607,14 +607,14 @@
       {
         "label": "Masterpieces of Philippine Cinema: A Rustling of Leaves",
         "state": "unknown",
-        "lastChecked": "2027-01-02T11:46:42.464Z",
+        "lastChecked": "2027-01-02T11:51:43.435Z",
         "lastChanged": "2026-12-17T16:56:53.139Z",
         "snippet": "Wed 24 Feb 2027, 18:30 · https://www.barbican.org.uk/whats-on/2027/event/masterpieces-of-philippine-cinema-a-rustling-of-leaves"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-02T11:46:42.464Z",
+      "lastChecked": "2027-01-02T11:51:43.435Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "Wed 24 Feb 2027, 18:30 · https://www.barbican.org.uk/whats-on/2027/event/masterpieces-of-philippine-cinema-a-rustling-of-leaves"
@@ -733,7 +733,7 @@
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-02T11:46:43.153Z",
+      "lastChecked": "2027-01-02T11:51:44.026Z",
       "lastChanged": null,
       "lastError": "no dates found on the calendar page",
       "snippet": "8 performances checked"
@@ -802,14 +802,14 @@
       {
         "label": "1 Mar 2027, 7pm",
         "state": "sold_out",
-        "lastChecked": "2027-01-02T11:46:43.922Z",
+        "lastChecked": "2027-01-02T11:51:44.575Z",
         "lastChanged": "2026-12-18T17:57:28.665Z",
         "snippet": "Sold out"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2027-01-02T11:46:43.922Z",
+      "lastChecked": "2027-01-02T11:51:44.575Z",
       "lastChanged": "2026-12-18T17:57:28.665Z",
       "lastError": null,
       "snippet": "Sold out"
@@ -836,14 +836,14 @@
       {
         "label": "5 Apr 2027, 7pm",
         "state": "sold_out",
-        "lastChecked": "2027-01-02T11:46:44.145Z",
+        "lastChecked": "2027-01-02T11:51:44.601Z",
         "lastChanged": "2026-12-22T04:22:04.812Z",
         "snippet": "Sold out"
       }
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2027-01-02T11:46:44.145Z",
+      "lastChecked": "2027-01-02T11:51:44.601Z",
       "lastChanged": "2026-12-22T04:22:04.812Z",
       "lastError": null,
       "snippet": "Sold out"
@@ -913,7 +913,7 @@
     ],
     "status": {
       "state": "sold_out",
-      "lastChecked": "2027-01-02T11:46:50.068Z",
+      "lastChecked": "2027-01-02T11:51:48.097Z",
       "lastChanged": "2027-01-02T02:26:51.362Z",
       "lastError": "no time slots found on the page",
       "snippet": "6 performances checked"
@@ -938,14 +938,14 @@
       {
         "label": "Ronnie Scott's Jazz Orchestra (1 Mar 2027)",
         "state": "unknown",
-        "lastChecked": "2027-01-02T11:47:45.715Z",
+        "lastChecked": "2027-01-02T11:52:43.751Z",
         "lastChanged": "2027-01-02T01:33:37.035Z",
         "snippet": "www.ronniescotts.co.uk Performing security verification This website uses a security service to protect against malicious bots. This page is displayed while the"
       }
     ],
     "status": {
       "state": "unknown",
-      "lastChecked": "2027-01-02T11:47:45.715Z",
+      "lastChecked": "2027-01-02T11:52:43.751Z",
       "lastChanged": null,
       "lastError": null,
       "snippet": "www.ronniescotts.co.uk Performing security verification This website uses a security service to protect against malicious bots. This page is displayed while the"
